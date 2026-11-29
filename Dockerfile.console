@@ -1,0 +1,17 @@
+FROM node:24.15.0-bookworm-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY frontend ./frontend
+COPY backend ./backend
+RUN npm run build && npm prune --omit=dev
+
+FROM node:24.15.0-bookworm-slim
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=build /app/package.json ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/frontend/dist ./frontend/dist
+COPY --from=build /app/backend/dist ./backend/dist
+USER node
+CMD ["node", "backend/dist/server.js"]

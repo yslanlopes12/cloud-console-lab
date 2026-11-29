@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SBG Cloud Lab · Planejamento visual</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #f5f5f9;
+      --surface: #fff;
+      --level: #eeedf5;
+      --line: #d3d2df;
+      --text: #25253a;
+      --muted: #52556a;
+      --accent: #473ba6;
+      --on-accent: #fff;
+      --focus: #5440c0;
+      --header: #282538;
+      --on-header: #fbf9ff;
+      --status: #7de0b7;
+      --gap: 16px;
+      --cell: 10px;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --canvas: #211e2b;
+      --surface: #2b2838;
+      --level: #343142;
+      --line: #55516a;
+      --text: #f5f3f9;
+      --muted: #cbc6d9;
+      --accent: #c2b5ff;
+      --on-accent: #252038;
+      --focus: #ccbeff;
+    }
+    :root[data-density="compact"] { --gap: 10px; --cell: 6px; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--text); font: 14px/1.5 "Segoe UI", system-ui, sans-serif; }
+    h1, h2, h3, p, ul, ol, dl { margin: 0; }
+    h1 { font-size: clamp(23px, 3vw, 30px); line-height: 1.2; }
+    h2 { font-size: 18px; }
+    h3 { font-size: 15px; }
+    a { color: var(--accent); }
+    button, select, input { font: inherit; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .top {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 9px 22px;
+      color: var(--on-header); background: var(--header); border-bottom: 2px solid var(--status);
+    }
+    .top a { color: inherit; }
+    .brand { font-weight: 700; text-decoration: none; }
+    .top :focus-visible { outline-color: #d2c8ff; }
+    .settings { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+    .settings label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .settings select {
+      color: var(--on-header); background: var(--header); border: 1px solid #9189aa;
+      border-radius: 4px; min-height: 30px; padding: 2px 5px;
+    }
+    .brief { background: var(--level); border-bottom: 1px solid var(--line); padding: 8px 22px; color: var(--muted); }
+    .workspace { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: calc(100vh - 88px); }
+    .rail { padding: 17px 13px; border-right: 1px solid var(--line); background: var(--surface); }
+    .rail h2 { margin: 0 7px 7px; }
+    .rail a { display: block; border-left: 3px solid transparent; padding: 6px 9px; color: var(--text); text-decoration: none; }
+    .rail a:hover { background: var(--level); }
+    .rail a[aria-current] { border-color: var(--accent); background: var(--level); color: var(--accent); font-weight: 700; }
+    .rail-list { list-style: none; padding: 0; }
+    main { width: 100%; max-width: 1450px; padding: var(--gap) clamp(14px, 3vw, 34px) 32px; }
+    .breadcrumbs, .tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .breadcrumbs { margin-bottom: var(--gap); color: var(--muted); }
+    .tabs { margin-top: var(--gap); border-bottom: 1px solid var(--line); }
+    .tabs > * { padding: 7px 8px; border-bottom: 3px solid transparent; }
+    .tabs a[aria-current] { border-color: var(--accent); font-weight: 700; text-decoration: none; }
+    .muted, .field-help { color: var(--muted); }
+    .heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: var(--gap); }
+    .heading p, .section-title { margin-top: 5px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .button, .outline {
+      display: inline-flex; align-items: center; border: 1px solid var(--line); min-height: 32px;
+      padding: 4px 12px; border-radius: 4px; color: var(--accent); background: var(--surface);
+      font-weight: 650; text-decoration: none;
+    }
+    .primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+    .outline { color: var(--muted); background: var(--level); }
+    .panel { overflow: hidden; margin-block: var(--gap); border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 9px 14px; background: var(--level); border-bottom: 1px solid var(--line); }
+    .panel-body { padding: var(--gap) 14px; }
+    .panel-body + .panel-body { border-top: 1px solid var(--line); }
+    .panel-body p + p { margin-top: 5px; }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+    .field { max-width: 100%; display: block; margin-top: 4px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); overflow-wrap: anywhere; }
+    .form-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
+    .form-stack p + p { margin-top: 2px; }
+    .form-footer { justify-content: flex-end; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; min-width: 460px; border-collapse: collapse; text-align: left; }
+    th, td { padding: var(--cell) 14px; border-top: 1px solid var(--line); }
+    th { background: var(--level); font-size: 13px; }
+    .drop { padding: 16px; border: 1px dashed var(--accent); border-radius: 4px; margin-top: 10px; }
+    .model { margin-top: var(--gap); border-left: 3px solid var(--accent); padding: 9px 13px; background: var(--level); }
+    .model strong { display: block; }
+    .model p + p { margin-top: 4px; }
+    .website { padding: 20px; border-left: 4px solid var(--accent); }
+    code { overflow-wrap: anywhere; }
+    @media (max-width: 740px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      .rail { border-right: 0; border-bottom: 1px solid var(--line); }
+      .rail-list { display: flex; flex-wrap: wrap; gap: 2px; }
+      .columns { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    }
+    @media (pointer: coarse) {
+      .button, .rail a, .settings select { min-height: 44px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#home">SBG Cloud Lab — Local Educational Simulator</a>
+    <div class="settings">
+      <label for="language"><span id="language-label">Language</span>
+        <select id="language"><option value="en">English</option><option value="pt-BR">Português</option></select>
+      </label>
+      <label for="theme"><span id="theme-label">Theme</span>
+        <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select>
+      </label>
+      <label for="density"><span id="density-label">Density</span>
+        <select id="density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select>
+      </label>
+    </div>
+  </header>
+  <p class="brief" id="brief"></p>
+  <div class="workspace">
+    <nav class="rail" aria-labelledby="steps-title">
+      <h2 id="steps-title"></h2>
+      <ol class="rail-list" id="steps"></ol>
+    </nav>
+    <main id="content" tabindex="-1"></main>
+  </div>
+  <script>
+    "use strict";
+
+    const tracks = [
+      ["home", "Console Home", "Página inicial do console"],
+      ["buckets", "General purpose buckets", "Buckets de uso geral"],
+      ["create", "Create bucket", "Criar bucket"],
+      ["objects", "Objects", "Objetos"],
+      ["upload", "Upload", "Carregar"],
+      ["properties", "Properties", "Propriedades"],
+      ["permissions", "Permissions", "Permissões"],
+      ["website", "Static website hosting", "Hospedagem de site estático"],
+      ["published", "Published website", "Site publicado"]
+    ];
+    const labels = {
+      en: {
+        brief: "Planning wireframes · Sample data · Links move between screens. AWS Emulator operations are illustrated.",
+        steps: "Workshop screens", language: "Language", theme: "Theme", light: "Light", dark: "Dark",
+        density: "Density", comfortable: "Comfortable", compact: "Compact", notes: "Implementation notes", breadcrumbs: "Breadcrumbs",
+        services: "Services", searchServices: "Search services", recent: "Recently visited", serviceLabel: "Object storage",
+        environment: "Lab environment", status: "Connection indicator", statusSample: "Example state",
+        region: "AWS Region", regionValue: "US East (N. Virginia) us-east-1", choose: "Open Amazon S3",
+        directory: "Directory buckets", unavailable: "Unavailable in the workshop", bucketTabs: "Bucket views",
+        refresh: "Refresh", remove: "Delete", prefs: "Preferences", page: "Page 1",
+        findBucket: "Find buckets by name", name: "Name", date: "Creation date", regionOnly: "us-east-1",
+        general: "General configuration", type: "Bucket type", generalPurpose: "General purpose",
+        namespace: "Bucket namespace", global: "Global namespace", bucketName: "Bucket name", cancel: "Cancel",
+        owner: "Object Ownership", enforced: "Bucket owner enforced", block: "Block Public Access",
+        blockOn: "Block all public access", version: "Bucket Versioning", tags: "Tags", encryption: "Default encryption",
+        advanced: "Advanced settings", disabled: "Disabled", folder: "Create folder", download: "Download",
+        findObject: "Find by prefix", size: "Size", modified: "Last modified", objectDetails: "Object details",
+        contentType: "Content-Type", metadata: "Metadata", addFiles: "Add files", addFolder: "Add folder",
+        drag: "Drag files and folders here", destination: "Destination", transfer: "Transfer overview", ready: "Ready",
+        uploadResult: "Example result", uploaded: "Three files uploaded · 0 failures", uploadAction: "Continue to Properties",
+        overview: "Bucket overview", edit: "Edit", index: "Index document", error: "Error document",
+        save: "Save changes", enabled: "Enabled", policy: "Bucket policy", policyExample: "Show configuration saved and local access observed as distinct states.",
+        acl: "Access control list (ACL)", cors: "Cross-origin resource sharing (CORS)", publicNote: "Test local read access in the selected publishing mode.",
+        publishAction: "Open publication example", publishLabel: "Example of local publishing", siteTitle: "My first website",
+        siteText: "Static HTML, CSS and assets read from the bucket.", metrics: "Metrics", management: "Management",
+        accessPoints: "Access Points", metadataTab: "Metadata", off: "Off",
+      },
+      "pt-BR": {
+        brief: "Planejamento visual · Dados fictícios · Os links mudam de tela. As operações do emulador são ilustrativas.",
+        steps: "Telas da oficina", language: "Idioma", theme: "Tema", light: "Claro", dark: "Escuro",
+        density: "Densidade", comfortable: "Confortável", compact: "Compacta", notes: "Notas de implementação", breadcrumbs: "Caminho de navegação",
+        services: "Serviços", searchServices: "Pesquisar serviços", recent: "Visitados recentemente", serviceLabel: "Armazenamento de objetos",
+        environment: "Ambiente do laboratório", status: "Indicador de conexão", statusSample: "Estado de exemplo",
+        region: "Região da AWS", regionValue: "Leste dos EUA (Norte da Virgínia) us-east-1", choose: "Abrir Amazon S3",
+        directory: "Buckets de diretório", unavailable: "Indisponível na oficina", bucketTabs: "Visualizações de buckets",
+        refresh: "Atualizar", remove: "Excluir", prefs: "Preferências", page: "Página 1",
+        findBucket: "Localizar buckets por nome", name: "Nome", date: "Data de criação", regionOnly: "us-east-1",
+        general: "Configuração geral", type: "Tipo de bucket", generalPurpose: "Uso geral",
+        namespace: "Namespace do bucket", global: "Namespace global", bucketName: "Nome do bucket", cancel: "Cancelar",
+        owner: "Propriedade de objetos", enforced: "Proprietário do bucket imposto", block: "Bloqueio de acesso público",
+        blockOn: "Bloquear todo o acesso público", version: "Versionamento de bucket", tags: "Etiquetas", encryption: "Criptografia padrão",
+        advanced: "Configurações avançadas", disabled: "Desativado", folder: "Criar pasta", download: "Baixar",
+        findObject: "Localizar por prefixo", size: "Tamanho", modified: "Última modificação", objectDetails: "Detalhes do objeto",
+        contentType: "Content-Type", metadata: "Metadados", addFiles: "Adicionar arquivos", addFolder: "Adicionar pasta",
+        drag: "Arraste arquivos e pastas para cá", destination: "Destino", transfer: "Resumo da transferência", ready: "Pronto",
+        uploadResult: "Resultado ilustrativo", uploaded: "Três arquivos enviados · 0 falhas", uploadAction: "Ir para Propriedades",
+        overview: "Visão geral do bucket", edit: "Editar", index: "Documento de índice", error: "Documento de erro",
+        save: "Salvar alterações", enabled: "Ativado", policy: "Política do bucket", policyExample: "Exibir configuração salva e acesso local observado como estados distintos.",
+        acl: "Lista de controle de acesso (ACL)", cors: "Compartilhamento de recursos entre origens (CORS)", publicNote: "Testar a leitura local no modo de publicação escolhido.",
+        publishAction: "Abrir exemplo de publicação", publishLabel: "Exemplo de publicação local", siteTitle: "Meu primeiro site",
+        siteText: "HTML, CSS e arquivos estáticos lidos do bucket.", metrics: "Métricas", management: "Gerenciamento",
+        accessPoints: "Pontos de acesso", metadataTab: "Metadados", off: "Desativado",
+      }
+    };
+    const guidance = {
+      home: ["TopNavigation, Autosuggest, ButtonDropdown, StatusIndicator, ColumnLayout, Container", "Busca/indexação somente do catálogo local. As opções de idioma, tema e densidade pertencem ao shell."],
+      buckets: ["SideNavigation, BreadcrumbGroup, Table, TextFilter, Pagination, CollectionPreferences, Button, Modal, Flashbar", "Listar dados reais do emulador e prever carregamento, vazio ou falha. Para excluir, pedir o nome e verificar que o bucket está vazio."],
+      create: ["ContentLayout, Header, Form, FormField, Input, RadioGroup, Checkbox, TagEditor, ExpandableSection", "Validar o nome junto ao campo. Habilitar configurações conforme a matriz. Registrar criação parcial sem duplicar o bucket em uma tentativa de correção."],
+      objects: ["Tabs, Table, TextFilter, Pagination, ButtonDropdown, KeyValuePairs, Modal", "Preservar Prefix, Delimiter e o cursor. Mostrar detalhes e metadados da resposta HeadObject. Confirmar o conjunto de chaves na exclusão em lote."],
+      upload: ["FileUpload, FileDropzone, Table, FormField, ProgressBar, Flashbar", "Add folder usa o seletor do navegador. Preservar caminhos e permitir remover itens antes do envio. O progresso de transferência e o aceite do S3 são estados distintos."],
+      properties: ["Tabs, Container, KeyValuePairs, ExpandableSection, Button", "Preencher os valores por consulta e mostrar indisponibilidade por seção. O bloco de hospedagem informa o endpoint local apenas quando disponível."],
+      permissions: ["Tabs, Container, Checkbox, Textarea, Alert, StatusIndicator", "Exibir retentativas e erros dentro da seção. Separar gravação da configuração, observação de acesso e limites de autorização do emulador."],
+      website: ["Form, Container, RadioGroup, FormField, Input, Alert, Button", "Validar index obrigatório e erro opcional, respeitando maiúsculas. O link de publicação é aberto em origem própria. Caso o gateway seja necessário, identificar a adaptação."],
+      published: ["Link, StatusIndicator e Alert no console", "O documento real será entregue em outra origem. Este quadro representa o resultado esperado. Testar MIME, 404, caminhos absolutos e relativos e atualização dos arquivos."],
+    };
+    const bucket = "sbg-meu-site";
+    const active = document.querySelector("#content");
+    const language = document.querySelector("#language");
+    const t = key => labels[language.value][key];
+    const title = id => tracks.find(track => track[0] === id)[language.value === "en" ? 1 : 2];
+    const action = (target, label, primary = false) =>
+      `<a class="button${primary ? " primary" : ""}" href="#${target}">${label}</a>`;
+    const example = label => `<span class="outline">${label}</span>`;
+    const panel = (label, body, buttons = "") => `<section class="panel"><header class="panel-head"><h2>${label}</h2>${buttons}</header>${body}</section>`;
+    const group = (label, content) => `<div><strong>${label}</strong><div class="field">${content}</div></div>`;
+    const table = (headers, rows) => `<div class="table-scroll"><table><thead><tr>${headers.map(value => `<th scope="col">${value}</th>`).join("")}</tr></thead>
+      <tbody>${rows.map(row => `<tr>${row.map(value => `<td>${value}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    const block = content => `<div class="panel-body">${content}</div>`;
+    const actions = (...contents) => `<div class="actions">${contents.join("")}</div>`;
+    const bucketView = id => ["objects", "upload", "properties", "permissions", "website"].includes(id);
+
+    const screens = {
+      home: () => `<div class="columns">
+        ${panel(t("services"), block(`${group(t("searchServices"), "Amazon S3")}<p class="section-title">${t("serviceLabel")}</p><p>${action("buckets", t("choose"), true)}</p>`))}
+        ${panel(t("environment"), block(`<p><strong>${t("region")}</strong> · ${t("regionValue")}</p><p>${t("status")} · ${t("statusSample")}</p>
+          <p class="section-title"><strong>${t("recent")}</strong> · <a href="#buckets">Amazon S3</a></p>`))}
+      </div>`,
+      buckets: () => `<nav class="tabs" aria-label="${t("bucketTabs")}"><a href="#buckets" aria-current="page">${title("buckets")}</a>
+        <span class="muted">${t("directory")} · ${t("unavailable")}</span></nav>
+        ${panel(`${title("buckets")} (1)`, block(actions(example(t("findBucket")), example(t("page")), example(t("prefs")))) +
+          table([t("name"), t("region"), t("date")], [[`<a href="#objects">${bucket}</a>`, t("regionOnly"), "04 Dec 2026"]]),
+          actions(example(t("refresh")), example(t("remove")), action("create", title("create"), true))) }`,
+      create: () => ` ${panel(t("general"), block(`<div class="form-stack">
+        ${group(t("region"), t("regionValue"))}
+        ${group(t("type"), `${t("generalPurpose")} · ${t("directory")} (${t("unavailable")})`)}
+        ${group(t("namespace"), t("global"))}
+        ${group(t("bucketName"), bucket)}
+        </div>`))}
+        ${panel(t("owner"), block(t("enforced")))}
+        ${panel(t("block"), block(t("blockOn")))}
+        ${panel(t("version"), block(t("disabled")))}
+        ${panel(t("tags"), block("—"))}
+        ${panel(t("encryption"), block("SSE-S3"))}
+        <details class="panel panel-body"><summary>${t("advanced")}</summary><p class="muted">Object Lock · ${t("unavailable")}</p></details>
+        <div class="actions form-footer">${action("buckets", t("cancel"))}${action("objects", title("create"), true)}</div>`,
+      objects: () => ` ${panel(`${title("objects")} (3)`, block(actions(example(t("findObject")), example(t("page")))) +
+        table([t("name"), t("modified"), t("size")], [["assets/", "—", "—"], ["index.html", "04 Dec 2026", "1.2 KB"], ["error.html", "04 Dec 2026", "0.6 KB"]]),
+        actions(example(t("refresh")), example(t("folder")), example(t("download")), example(t("remove")), action("upload", title("upload"), true)))}
+        ${panel(t("objectDetails"), block(`<p>index.html · <strong>${t("contentType")}</strong> · <code>text/html</code></p><p>${t("metadata")} · ` +
+          `<code>lesson=first-site</code></p>`))}`,
+      upload: () => ` ${panel(t("destination"), block(`<code>s3://${bucket}/</code>`))}
+        ${panel(title("objects"), block(actions(example(t("addFiles")), example(t("addFolder"))) + `<div class="drop">${t("drag")}</div>`) +
+          table([t("name"), t("size"), t("remove")], [["index.html", "1.2 KB", "—"], ["assets/style.css", "1.0 KB", "—"], ["error.html", "0.6 KB", "—"]]))}
+        ${panel(t("transfer"), block(`<p>${t("ready")}</p><progress value="0" max="3" aria-label="${t("transfer")}"></progress>
+          <details><summary>${t("uploadResult")}</summary><p>${t("uploaded")}</p></details>`))}
+        <div class="actions form-footer">${action("objects", t("cancel"))}${action("properties", t("uploadAction"), true)}</div>`,
+      properties: () => ` ${panel(t("overview"), block(`<p>${bucket}</p><p>${t("regionValue")}</p>`))}
+        ${panel(t("version"), block(t("disabled")))}
+        ${panel(t("tags"), block("—"))}
+        ${panel(t("encryption"), block("SSE-S3"))}
+        ${panel(title("website"), block(t("off")), action("website", t("edit"))) }`,
+      permissions: () => ` ${panel(t("block"), block(t("publicNote")))}
+        ${panel(t("policy"), block(t("policyExample")))}
+        ${panel(t("owner"), block(t("enforced")))}
+        ${panel(t("acl"), block(t("unavailable")))}
+        ${panel(t("cors"), block("—"))}
+        <div class="actions form-footer">${action("published", t("publishAction"), true)}</div>`,
+      website: () => ` ${panel(title("website"), block(`<div class="form-stack">
+        ${group(title("website"), t("enabled"))}${group(t("index"), "index.html")}${group(t("error"), "error.html")}
+        </div>`))}
+        <div class="actions form-footer">${action("properties", t("cancel"))}${action("permissions", t("save"), true)}</div>`,
+      published: () => ` ${panel(t("publishLabel"), block(`<p><code>http://${bucket}.localhost:8081/</code></p>`))}
+        <article class="panel website"><h2>${t("siteTitle")}</h2><p>${t("siteText")}</p></article>
+        ${action("objects", title("objects"))}`,
+    };
+
+    function render() {
+      document.documentElement.lang = language.value;
+      const id = tracks.some(track => "#" + track[0] === location.hash) ? location.hash.slice(1) : "home";
+      for (const key of ["brief", "language", "theme", "density"]) {
+        document.querySelector(key === "brief" ? "#brief" : `#${key}-label`).textContent = t(key);
+      }
+      document.querySelector("#steps-title").textContent = t("steps");
+      for (const key of ["light", "dark", "comfortable", "compact"]) {
+        document.querySelector(`option[value="${key}"]`).textContent = t(key);
+      }
+      document.querySelector("#steps").innerHTML = tracks.map(([step]) =>
+        `<li><a href="#${step}"${step === id ? ' aria-current="step"' : ""}>${title(step)}</a></li>`).join("");
+      const selectedTab = id === "upload" ? "objects" : id === "website" ? "properties" : id;
+      const isBucket = bucketView(id);
+      const crumbs = id === "home" ? title("home") : `<a href="#home">${title("home")}</a><span aria-hidden="true">›</span>
+        <a href="#buckets">Amazon S3</a><span aria-hidden="true">›</span><span>${isBucket ? bucket : title(id)}</span>`;
+      const detailTabs = isBucket ? `<nav class="tabs" aria-label="${t("bucketTabs")}">${["objects", "properties", "permissions"].map(tab =>
+        `<a href="#${tab}"${tab === selectedTab ? ' aria-current="page"' : ""}>${title(tab)}</a>`).join("")}
+        ${["metrics", "management", "accessPoints", "metadataTab"].map(tab =>
+          `<span class="muted" title="${t("unavailable")}">${t(tab)}</span>`).join("")}</nav>` : "";
+      active.innerHTML = `<nav class="breadcrumbs" aria-label="${t("breadcrumbs")}">${crumbs}</nav>
+        <header class="heading"><div><h1>${title(id)}</h1>${isBucket ? `<p class="muted">${bucket}</p>` : ""}</div></header>
+        ${detailTabs}${screens[id]()}
+        <aside class="model" lang="pt-BR" aria-label="Notas sobre a futura implementação">
+          <strong>${t("notes")}</strong>
+          <p>${guidance[id][0]}</p><p>${guidance[id][1]}</p>
+        </aside>`;
+    }
+    language.addEventListener("change", render);
+    for (const option of ["theme", "density"]) {
+      document.querySelector(`#${option}`).addEventListener("change", event => {
+        document.documentElement.dataset[option] = event.target.value;
+      });
+    }
+    window.addEventListener("hashchange", () => { render(); active.focus(); });
+    render();
+  </script>
+</body>
+</html>

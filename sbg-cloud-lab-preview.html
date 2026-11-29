@@ -1,0 +1,1075 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>SBG Cloud Lab · Amazon S3</title>
+  <style>
+    :root {
+      color: var(--text);
+      background: var(--canvas);
+      font: 14px/1.5 "Segoe UI", system-ui, sans-serif;
+      --canvas: #f5f5f9;
+      --surface: #fff;
+      --surface-alt: #f0eff6;
+      --text: #242539;
+      --muted: #53566c;
+      --line: #d8d9e5;
+      --control-border: #85869d;
+      --accent: #493eb5;
+      --accent-dark: #382c95;
+      --accent-light: #efedfc;
+      --on-accent: #fff;
+      --focus: #5a42c4;
+      --danger: #982647;
+      --danger-hover: #761839;
+      --shell: #292639;
+      --shell-field: #211e30;
+      --shell-hover: #413a55;
+      --shell-text: #fbfaff;
+      --shell-muted: #d4cee5;
+      --shell-border: #9690ae;
+      --shell-focus: #cab9ff;
+      --status: #8be0ba;
+      --panel-radius: 6px;
+      --control-radius: 4px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    button, input, select { font: inherit; }
+    button, summary, select { cursor: pointer; }
+    button:disabled { cursor: default; }
+    a { color: var(--accent); }
+    button:focus-visible, a:focus-visible, input:focus-visible,
+    select:focus-visible, summary:focus-visible, main:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 3px;
+    }
+    [hidden] { display: none !important; }
+
+    .skip-link {
+      position: absolute;
+      z-index: 4;
+      top: 6px;
+      left: 12px;
+      padding: 7px 12px;
+      border-radius: var(--control-radius);
+      background: var(--surface);
+      transform: translateY(-150%);
+    }
+    .skip-link:focus { transform: none; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 49px;
+      padding: 6px 20px;
+      background: var(--shell);
+      color: var(--shell-text);
+    }
+    .topbar :focus-visible { outline-color: var(--shell-focus); }
+    .top-popup :focus-visible { outline-color: var(--focus); }
+    .brand { color: inherit; font-size: 16px; font-weight: 750; text-decoration: none; white-space: nowrap; }
+    .utility { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-left: auto; }
+    .topbar details, .global-search { position: relative; }
+    .topbar summary { padding: 4px 7px; color: inherit; font-weight: 650; white-space: nowrap; }
+    .topbar summary:hover, .topbar summary:focus-visible { background: var(--shell-hover); border-radius: var(--control-radius); }
+    .top-popup {
+      position: absolute;
+      z-index: 3;
+      top: calc(100% + 6px);
+      inset-inline-start: 0;
+      width: max-content;
+      min-width: 150px;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--panel-radius);
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 4px 12px #27233922;
+    }
+    .top-popup a { display: block; padding: 4px; font-weight: 650; }
+    .region-menu .top-popup { inset-inline-start: auto; inset-inline-end: 0; }
+    .global-search { flex: 1 1 240px; min-width: 150px; max-width: 480px; }
+    .global-search .search { display: block; width: 100%; --search-icon: var(--shell-muted); }
+    .global-search .field { min-height: 34px; border-color: var(--shell-border); background: var(--shell-field); color: var(--shell-text); }
+    .global-search .field::placeholder { color: var(--shell-muted); }
+    .global-search .top-popup { width: 100%; }
+    .preview-label { color: var(--shell-text); padding-inline-start: 10px; border-inline-start: 2px solid var(--status); font-size: 12px; font-weight: 650; }
+    .language { min-height: 31px; padding: 3px 6px; border: 1px solid var(--shell-border); border-radius: var(--control-radius); background: var(--shell); color: var(--shell-text); }
+
+    .breadcrumbs {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 9px;
+      min-height: 43px;
+      padding: 6px 20px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+    }
+    .crumb-arrow { font-size: 17px; line-height: 1; }
+    .workspace { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: calc(100vh - 92px); }
+    .workspace.without-sidebar { grid-template-columns: minmax(0, 1fr); }
+    .sidebar { border-right: 1px solid var(--line); padding: 20px 14px; background: var(--surface); }
+    .sidebar-title { display: block; margin: 0 8px 16px; color: var(--text); font-size: 16px; font-weight: 750; text-decoration: none; }
+    .nav-group { margin: 14px 8px 5px; font-weight: 700; }
+    .nav-item { display: block; padding: 6px 8px 6px 11px; color: var(--muted); text-decoration: none; overflow-wrap: anywhere; }
+    .nav-current { border-left: 3px solid var(--accent); border-radius: 0 var(--control-radius) var(--control-radius) 0; background: var(--accent-light); color: var(--accent-dark); font-weight: 700; }
+    .nav-unavailable { padding-left: 15px; }
+    .nav-unavailable small { display: block; color: var(--muted); font-weight: 400; }
+    main { width: 100%; max-width: 1460px; padding: 23px 26px 48px; }
+    .workspace.without-sidebar > main { margin-inline: auto; }
+    .workspace.form-page > main { max-width: 1160px; }
+    .workspace.home-page > main { max-width: 1280px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: 27px; line-height: 1.2; letter-spacing: -.02em; }
+    h2 { font-size: 18px; line-height: 1.3; }
+    .page-intro { margin: 8px 0 21px; color: var(--muted); }
+    .panel { border: 1px solid var(--line); border-radius: var(--panel-radius); background: var(--surface); }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 17px 20px 12px; }
+    .panel-head h1 span { color: var(--muted); font-weight: 500; }
+    .panel-head h1 { font-size: 22px; }
+    .bucket-intro { margin: 0 20px 11px; color: var(--muted); }
+    .resource-tabs { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+    .resource-tabs > * { padding: 8px 10px 9px; font-size: 15px; font-weight: 700; }
+    .resource-tabs a { border-bottom: 3px solid var(--accent); text-decoration: none; }
+    .resource-tabs span { color: var(--muted); }
+    .resource-tabs small { font-size: 12px; font-weight: 400; }
+    .account-snapshot { margin-top: 16px; padding: 13px 16px; }
+    .account-snapshot summary { font-weight: 700; }
+    .account-snapshot p { margin-top: 6px; color: var(--muted); }
+
+    .home-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); align-items: start; gap: 16px; }
+    .home-panel { min-height: 166px; }
+    .home-panel h2 { padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--surface-alt); border-radius: var(--panel-radius) var(--panel-radius) 0 0; }
+    .home-body { padding: 14px 16px 17px; }
+    .home-body > p, .service-entry small { color: var(--muted); }
+    .service-entry { display: flex; gap: 12px; align-items: center; padding: 9px 0; text-decoration: none; }
+    .service-entry strong, .service-entry small { display: block; }
+    .service-entry:hover strong { text-decoration: underline; }
+    .service-mark { display: grid; place-items: center; width: 34px; height: 32px; border: 1px solid var(--line); border-radius: var(--control-radius); background: var(--accent-light); color: var(--accent-dark); font-size: 12px; font-weight: 750; }
+    .home-actions { display: flex; justify-content: flex-start; margin-top: 13px; }
+    .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 34px;
+      padding: 4px 14px;
+      border: 1px solid var(--control-border);
+      border-radius: var(--control-radius);
+      background: var(--surface);
+      color: var(--accent-dark);
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .button:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-light); }
+    .button.primary { border-color: var(--accent); color: var(--on-accent); background: var(--accent); }
+    .button.primary:hover:not(:disabled) { color: var(--on-accent); background: var(--accent-dark); }
+    .button.danger { color: var(--on-accent); background: var(--danger); border-color: var(--danger); }
+    .button.danger:hover:not(:disabled) { color: var(--on-accent); background: var(--danger-hover); border-color: var(--danger-hover); }
+    .button:disabled { border-color: var(--line); color: var(--muted); background: var(--surface-alt); }
+    .button.icon { min-width: 36px; padding: 3px 9px; font-size: 19px; line-height: 1; }
+    .table-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 0 20px 13px; }
+    .search { position: relative; width: min(100%, 630px); }
+    .search::before {
+      content: "";
+      position: absolute;
+      top: 11px;
+      left: 12px;
+      width: 10px;
+      height: 10px;
+      border: 1.5px solid var(--search-icon, var(--muted));
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .search::after { content: ""; position: absolute; top: 21px; left: 20px; width: 6px; height: 1.5px; background: var(--search-icon, var(--muted)); transform: rotate(45deg); pointer-events: none; }
+    .field {
+      display: block;
+      width: 100%;
+      min-height: 35px;
+      padding: 5px 10px;
+      border: 1px solid var(--control-border);
+      border-radius: var(--control-radius);
+      background: var(--surface);
+      color: inherit;
+    }
+    .search .field { padding-left: 34px; }
+    .field::placeholder { color: var(--muted); }
+    .pager { display: flex; align-items: center; gap: 8px; }
+    .pager .button { min-width: 29px; min-height: 29px; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; min-width: 560px; border-collapse: collapse; text-align: left; }
+    th, td { border-top: 1px solid var(--line); padding: 8px 14px; vertical-align: middle; }
+    th { background: var(--surface-alt); color: var(--text); font-size: 13px; }
+    th[data-sort] { padding: 2px 6px; }
+    .column-sort {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      min-height: 30px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: var(--control-radius);
+      background: transparent;
+      color: inherit;
+      font-weight: 700;
+      text-align: start;
+    }
+    .column-sort:hover { background: var(--accent-light); color: var(--accent-dark); }
+    .column-sort span:last-child { margin-inline-start: 12px; color: var(--accent-dark); }
+    th:first-child, td:first-child { width: 48px; padding-left: 20px; }
+    td a { font-weight: 650; }
+    tr.selected td { background: var(--accent-light); }
+    .select-row { display: flex; align-items: center; width: 26px; min-height: 24px; cursor: pointer; }
+    input[type="radio"], input[type="checkbox"] { width: 16px; height: 16px; margin: 0; vertical-align: middle; accent-color: var(--accent); }
+    .empty { padding: 28px !important; color: var(--muted); text-align: center; }
+    .foot { min-height: 33px; padding: 7px 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+    .alert { margin-bottom: 14px; padding: 10px 13px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--control-radius); background: var(--accent-light); }
+    .error { margin: 6px 0 0; color: var(--danger); font-weight: 650; }
+    [aria-invalid="true"] { border-color: var(--danger); }
+
+    .form-stack { display: grid; gap: 16px; }
+    .form-panel { display: grid; gap: 14px; padding: 18px 20px; }
+    .form-panel .field { max-width: 610px; }
+    .form-panel p, .hint { color: var(--muted); }
+    .field-label, legend { display: block; margin-bottom: 4px; font-weight: 700; }
+    fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
+    legend { padding: 0; }
+    .choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 6px; }
+    .tile {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-content: start;
+      gap: 9px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--control-radius);
+      cursor: pointer;
+    }
+    .tile input { margin-top: 2px; }
+    .tile small { display: block; color: var(--muted); margin-top: 2px; }
+    .tile:has(input:checked) { border-color: var(--accent); background: var(--accent-light); }
+    .tile:has(input:disabled) { background: var(--surface-alt); cursor: default; }
+    .option { display: flex; gap: 9px; align-items: baseline; margin: 5px 0; }
+    .option input { flex: none; align-self: start; margin-top: 3px; }
+    .sub-options { margin: 8px 0 0 25px; }
+    .ack { padding: 9px 12px; border-left: 3px solid #8a5607; background: #fff6e6; }
+    .form-footer { justify-content: flex-end; }
+    .tag-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; margin-bottom: 8px; }
+    .tag-row label { min-width: 0; }
+    details.advanced > summary { font-weight: 700; }
+    details.advanced[open] > summary { margin-bottom: 10px; }
+
+    dialog { width: min(520px, calc(100% - 28px)); padding: 0; border: 1px solid var(--line); border-radius: var(--panel-radius); color: inherit; }
+    dialog::backdrop { background: #24213680; }
+    .dialog-body { display: grid; gap: 12px; padding: 19px 20px; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); }
+    dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; margin: 0; }
+    dt { font-weight: 650; }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+    @media (max-width: 850px) {
+      .workspace { grid-template-columns: 188px minmax(0, 1fr); }
+      main { padding: 22px; }
+      .topbar, .breadcrumbs { padding-right: 18px; padding-left: 18px; }
+    }
+    @media (max-width: 650px) {
+      .topbar { flex-wrap: wrap; gap: 7px 12px; }
+      .global-search { order: 1; flex-basis: 100%; max-width: none; }
+      .utility { gap: 8px; }
+      .home-grid { grid-template-columns: minmax(0, 1fr); }
+      .home-panel { min-height: 0; }
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; border-right: 0; border-bottom: 1px solid var(--line); padding: 9px 15px; }
+      .sidebar-title { margin: 0; font-size: inherit; }
+      .sidebar .nav-group, .sidebar .nav-unavailable { display: none; }
+      main { padding: 19px 14px 32px; }
+      h1 { font-size: 25px; }
+      .panel-head, .form-panel { padding-right: 13px; padding-left: 13px; }
+      .bucket-intro { margin-right: 13px; margin-left: 13px; }
+      .table-toolbar { padding-right: 13px; padding-left: 13px; }
+      .choice-grid { grid-template-columns: 1fr; }
+      .tag-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .tag-row button { justify-self: start; }
+    }
+    @media (pointer: coarse) {
+      .button, .pager .button, .column-sort, .field, .global-search .field, .language { min-height: 44px; }
+      .button.icon, .pager .button { min-width: 44px; }
+      .select-row { width: 44px; min-height: 44px; }
+      .option { min-height: 28px; align-items: center; }
+      .search::before { top: 16px; }
+      .search::after { top: 26px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <script>
+    "use strict";
+
+    const copy = {
+      en: {
+        language: "Language", services: "Services", preview: "Local lab preview", region: "AWS Region", skip: "Skip to content",
+        home: "Console Home", serviceSearch: "Search services", noService: "No services match your search.",
+        noRecent: "No services opened in this session.", recent: "Recently visited", viewServices: "View all services",
+        workshop: "Host your first website", workshopHelp: "Start with a general purpose bucket in Amazon S3.",
+        openS3: "Open Amazon S3", serviceDescription: "Object storage", regionHelp: "Region available in this preview",
+        toggleNavigation: "Toggle S3 navigation", bucketTypes: "Bucket types", accessManagement: "Access management",
+        storageManagement: "Storage management", storageLens: "Storage Lens",
+        accountSnapshot: "Account snapshot", accountHelp: "Storage Lens metrics are unavailable in this preview.",
+        copyArn: "Copy ARN", emptyBucket: "Empty", namespaceHelp: "Choose the namespace for the bucket name.",
+        copySettings: "Copy settings from existing bucket", chooseBucket: "Choose bucket",
+        copyHelp: "Copy Block Public Access, versioning, and tags from a sample bucket.",
+        ownershipHelp: "Choose who owns uploaded objects and whether ACLs can grant access.",
+        breadcrumbs: "Breadcrumbs", navigation: "Amazon S3 navigation", buckets: "Buckets",
+        general: "General purpose buckets", directory: "Directory buckets", accessPoints: "Access Points",
+        unavailable: "Unavailable in this lab", listIntro: "Browse sample buckets for the workshop. Reload to reset your changes.",
+        create: "Create bucket", remove: "Delete", refresh: "Refresh", filter: "Find buckets by name",
+        name: "Name", creationDate: "Creation date", next: "Next page", previous: "Previous page",
+        noMatches: "No buckets match your search.", noBuckets: "No buckets yet. Create a bucket to get started.",
+        showing: "Showing {first}–{last} of {total}", select: "Select {name}", refreshed: "Bucket list refreshed.",
+        created: "Bucket {name} created in the preview.", deleted: "Bucket {name} deleted from the preview.",
+        cancel: "Cancel", close: "Close", deleteTitle: "Delete bucket",
+        deleteHelp: "Enter the bucket name to confirm deletion in this preview.", bucketName: "Bucket name",
+        details: "Bucket details", createIntro: "Choose a name and configure a general purpose bucket.",
+        generalConfig: "General configuration", regionValue: "US East (N. Virginia) us-east-1",
+        bucketType: "Bucket type", generalType: "General purpose", directoryType: "Directory",
+        generalHelp: "Object storage for a wide range of workloads.", namespace: "Bucket namespace",
+        global: "Global namespace", regional: "Account regional namespace",
+        nameHelp: "Use 3–63 characters. Start and end with a letter or number. Lowercase letters, numbers, hyphens and periods are allowed.",
+        nameError: "Enter a valid general purpose bucket name.", duplicate: "A bucket with this name already exists in the preview.",
+        ownership: "Object Ownership", aclsDisabled: "ACLs disabled (recommended)", aclsEnabled: "ACLs enabled",
+        ownerHelp: "The bucket owner owns all objects in this bucket.", ownerSetting: "Bucket owner enforced",
+        publicAccess: "Block Public Access settings for this bucket",
+        publicHelp: "These controls limit public access through ACLs and bucket policies.",
+        blockAll: "Block all public access",
+        blockNewAcls: "Block public access granted through new ACLs",
+        ignoreAcls: "Block public access granted through any ACLs",
+        blockNewPolicies: "Block public access granted through new public bucket policies",
+        restrictPolicies: "Block public and cross-account access granted through any public bucket policies",
+        acknowledge: "I acknowledge the public access settings I selected for this example.",
+        acknowledgeError: "Confirm the public access settings before creating the bucket.",
+        versioning: "Bucket Versioning", versionHelp: "Keep multiple versions of an object in the same bucket.",
+        enable: "Enable", disable: "Disable", tags: "Tags", optional: "optional",
+        tagsHelp: "Add key–value pairs to organize your bucket.", key: "Key", value: "Value", addTag: "Add new tag",
+        removeTag: "Remove tag {number}", tagError: "Enter a different key for each tag.",
+        encryption: "Default encryption", encryptionType: "Encryption type",
+        sseS3: "Server-side encryption with Amazon S3 managed keys (SSE-S3)",
+        sseKms: "Server-side encryption with AWS KMS keys (SSE-KMS)",
+        advanced: "Advanced settings", objectLock: "Object Lock", off: "Off", on: "On"
+      },
+      "pt-BR": {
+        language: "Idioma", services: "Serviços", preview: "Prévia local", region: "Região da AWS", skip: "Ir para o conteúdo",
+        home: "Página inicial do console", serviceSearch: "Pesquisar serviços", noService: "Nenhum serviço corresponde à busca.",
+        noRecent: "Nenhum serviço foi aberto nesta sessão.", recent: "Visitados recentemente", viewServices: "Ver todos os serviços",
+        workshop: "Hospede seu primeiro site", workshopHelp: "Comece com um bucket de uso geral no Amazon S3.",
+        openS3: "Abrir Amazon S3", serviceDescription: "Armazenamento de objetos", regionHelp: "Região disponível nesta prévia",
+        toggleNavigation: "Mostrar ou ocultar navegação do S3", bucketTypes: "Tipos de bucket", accessManagement: "Gerenciamento de acesso",
+        storageManagement: "Gerenciamento de armazenamento", storageLens: "Storage Lens",
+        accountSnapshot: "Resumo da conta", accountHelp: "As métricas do Storage Lens estão indisponíveis nesta prévia.",
+        copyArn: "Copiar ARN", emptyBucket: "Esvaziar", namespaceHelp: "Escolha o namespace para o nome do bucket.",
+        copySettings: "Copiar configurações de um bucket existente", chooseBucket: "Escolher bucket",
+        copyHelp: "Copie bloqueio de acesso público, versionamento e etiquetas de um bucket fictício.",
+        ownershipHelp: "Escolha quem é proprietário dos objetos enviados e se as ACLs podem conceder acesso.",
+        breadcrumbs: "Caminho de navegação", navigation: "Navegação do Amazon S3", buckets: "Buckets",
+        general: "Buckets de uso geral", directory: "Buckets de diretório", accessPoints: "Pontos de acesso",
+        unavailable: "Indisponível neste laboratório", listIntro: "Explore buckets fictícios para a oficina. Recarregue a página para restaurar os dados.",
+        create: "Criar bucket", remove: "Excluir", refresh: "Atualizar", filter: "Localizar buckets por nome",
+        name: "Nome", creationDate: "Data de criação", next: "Próxima página", previous: "Página anterior",
+        noMatches: "Nenhum bucket corresponde à busca.", noBuckets: "Ainda não há buckets. Crie um bucket para começar.",
+        showing: "Exibindo {first}–{last} de {total}", select: "Selecionar {name}", refreshed: "Lista de buckets atualizada.",
+        created: "Bucket {name} criado na prévia.", deleted: "Bucket {name} excluído da prévia.",
+        cancel: "Cancelar", close: "Fechar", deleteTitle: "Excluir bucket",
+        deleteHelp: "Digite o nome do bucket para confirmar a exclusão nesta prévia.", bucketName: "Nome do bucket",
+        details: "Detalhes do bucket", createIntro: "Escolha um nome e configure um bucket de uso geral.",
+        generalConfig: "Configuração geral", regionValue: "Leste dos EUA (Norte da Virgínia) us-east-1",
+        bucketType: "Tipo de bucket", generalType: "Uso geral", directoryType: "Diretório",
+        generalHelp: "Armazenamento de objetos para diversos tipos de trabalho.", namespace: "Namespace do bucket",
+        global: "Namespace global", regional: "Namespace regional da conta",
+        nameHelp: "Use de 3 a 63 caracteres. Comece e termine com uma letra ou um número. Use letras minúsculas, números, pontos e hífens.",
+        nameError: "Insira um nome válido para o bucket de uso geral.", duplicate: "Já existe um bucket com esse nome na prévia.",
+        ownership: "Propriedade de objetos", aclsDisabled: "ACLs desativadas (recomendado)", aclsEnabled: "ACLs ativadas",
+        ownerHelp: "O proprietário do bucket é dono de todos os objetos no bucket.", ownerSetting: "Imposto pelo proprietário do bucket",
+        publicAccess: "Configurações de bloqueio de acesso público deste bucket",
+        publicHelp: "Estes controles limitam o acesso público por ACLs e políticas de bucket.",
+        blockAll: "Bloquear todo o acesso público",
+        blockNewAcls: "Bloquear acesso público concedido por novas ACLs",
+        ignoreAcls: "Bloquear acesso público concedido por qualquer ACL",
+        blockNewPolicies: "Bloquear acesso público concedido por novas políticas públicas de bucket",
+        restrictPolicies: "Bloquear acesso público e entre contas concedido por qualquer política pública de bucket",
+        acknowledge: "Confirmo as configurações de acesso público que selecionei para este exemplo.",
+        acknowledgeError: "Confirme as configurações de acesso público antes de criar o bucket.",
+        versioning: "Versionamento de bucket", versionHelp: "Mantenha várias versões de um objeto no mesmo bucket.",
+        enable: "Ativar", disable: "Desativar", tags: "Etiquetas", optional: "opcional",
+        tagsHelp: "Adicione pares de chave e valor para organizar o bucket.", key: "Chave", value: "Valor", addTag: "Adicionar etiqueta",
+        removeTag: "Remover etiqueta {number}", tagError: "Insira uma chave diferente para cada etiqueta.",
+        encryption: "Criptografia padrão", encryptionType: "Tipo de criptografia",
+        sseS3: "Criptografia do lado do servidor com chaves gerenciadas pelo Amazon S3 (SSE-S3)",
+        sseKms: "Criptografia do lado do servidor com chaves do AWS KMS (SSE-KMS)",
+        advanced: "Configurações avançadas", objectLock: "Bloqueio de objetos", off: "Desativado", on: "Ativado"
+      }
+    };
+
+    const app = document.querySelector("#app");
+    const dialog = document.querySelector("#dialog");
+    const pageSize = 5;
+    const accessOptions = ["blockNewAcls", "ignoreAcls", "blockNewPolicies", "restrictPolicies"];
+    const reservedPrefixes = ["xn--", "sthree-", "amzn-s3-demo-"];
+    const reservedSuffixes = ["-s3alias", "--ol-s3", ".mrap", "--x-s3", "--table-s3", "-an"];
+    const buckets = [
+      { name: "sbg-first-website", date: "2026-11-27T14:30:00Z", versioning: false, tags: [] },
+      { name: "sbg-lab-assets", date: "2026-11-25T18:10:00Z", versioning: false, tags: [] },
+      { name: "sbg-workshop-demo", date: "2026-11-26T16:45:00Z", versioning: true, tags: [] }
+    ];
+    let locale = "en";
+    try {
+      if (localStorage.getItem("sbg-preview-language") === "pt-BR") locale = "pt-BR";
+    } catch {}
+    let currentPage = "home";
+    let visitedS3 = false;
+    const sidebarOpen = { list: true, create: false };
+    let selectedBucket = "";
+    let filter = "";
+    let page = 1;
+    let sortBy = "name";
+    let ascending = true;
+    let notice = null;
+    let draft = null;
+
+    function t(key, values = {}) {
+      return copy[locale][key].replace(/\{(\w+)\}/g, (_, name) => String(values[name]));
+    }
+
+    function escapeHtml(value) {
+      const chars = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+      return String(value).replace(/[&<>"']/g, char => chars[char]);
+    }
+
+    function newDraft() {
+      return {
+        name: "", access: accessOptions.map(() => true), acknowledge: false,
+        versioning: false, tags: [], advancedOpen: false, copyFrom: ""
+      };
+    }
+
+    function render(focusMain = false) {
+      document.documentElement.lang = locale;
+      const home = currentPage === "home";
+      const create = currentPage === "create";
+      const showSidebar = !home && sidebarOpen[currentPage];
+      app.innerHTML = `
+        <a href="#main" class="skip-link" data-action="skip-main">${t("skip")}</a>
+        <header class="topbar">
+          <a href="#home" class="brand">SBG Cloud Lab</a>
+          <details class="service-menu" id="service-menu">
+            <summary>${t("services")}</summary>
+            <div class="top-popup"><a href="#buckets">Amazon S3</a></div>
+          </details>
+          <form class="global-search" id="service-search-form" role="search">
+            <label class="search">
+              <span class="sr-only">${t("serviceSearch")}</span>
+              <input id="service-search" class="field" type="search" placeholder="${t("serviceSearch")}"
+                aria-controls="search-results" autocomplete="off">
+            </label>
+            <div id="search-results" class="top-popup" hidden>
+              <a id="service-result" href="#buckets">Amazon S3</a>
+              <p id="no-service" role="status" hidden>${t("noService")}</p>
+            </div>
+          </form>
+          <div class="utility">
+            <details class="region-menu">
+              <summary>us-east-1</summary>
+              <div class="top-popup"><strong>${t("regionHelp")}</strong><p>${t("regionValue")}</p></div>
+            </details>
+            <span class="preview-label">${t("preview")}</span>
+            <select id="language" class="language" aria-label="${t("language")}">
+              <option value="en" ${locale === "en" ? "selected" : ""}>English</option>
+              <option value="pt-BR" ${locale === "pt-BR" ? "selected" : ""}>Português</option>
+            </select>
+          </div>
+        </header>
+        <nav class="breadcrumbs" aria-label="${t("breadcrumbs")}">
+          ${home ? `<span aria-current="page">${t("home")}</span>` : `
+            <button class="button icon" type="button" data-action="toggle-navigation"
+              aria-controls="s3-navigation" aria-expanded="${showSidebar}" aria-label="${t("toggleNavigation")}">≡</button>
+            <a href="#buckets">Amazon S3</a>
+            <span class="crumb-arrow" aria-hidden="true">›</span>
+            ${create ? `<a href="#buckets">${t("buckets")}</a><span class="crumb-arrow" aria-hidden="true">›</span>` : ""}
+            <span aria-current="page">${t(create ? "create" : "buckets")}</span>`}
+        </nav>
+        <div class="workspace${showSidebar ? "" : " without-sidebar"}${home ? " home-page" : create ? " form-page" : ""}">
+          ${home ? "" : `<nav class="sidebar" id="s3-navigation" aria-label="${t("navigation")}" ${showSidebar ? "" : "hidden"}>
+            <a href="#buckets" class="sidebar-title">Amazon S3</a>
+            <p class="nav-group">${t("buckets")}</p>
+            <a href="#buckets" class="nav-item nav-current" ${create ? "" : 'aria-current="page"'}>${t("general")}</a>
+            <span class="nav-item nav-unavailable">${t("directory")}<small>${t("unavailable")}</small></span>
+            <p class="nav-group">${t("accessManagement")}</p>
+            <span class="nav-item nav-unavailable">${t("accessPoints")}<small>${t("unavailable")}</small></span>
+            <p class="nav-group">${t("storageManagement")}</p>
+            <span class="nav-item nav-unavailable">${t("storageLens")}<small>${t("unavailable")}</small></span>
+          </nav>`}
+          <main id="main" tabindex="-1">${home ? renderHome() : create ? renderForm() : renderList()}</main>
+        </div>`;
+      if (create) syncAccess();
+      if (!home && !create) updateTable();
+      if (focusMain) document.querySelector("#main").focus();
+    }
+
+    function renderHome() {
+      return `
+        <h1>${t("home")}</h1>
+        <p class="page-intro">SBG Cloud Lab · ${t("preview")}</p>
+        <div class="home-grid">
+          <section class="panel home-panel" aria-labelledby="recent-title">
+            <h2 id="recent-title">${t("recent")}</h2>
+            <div class="home-body">
+              ${visitedS3 ? `<a href="#buckets" class="service-entry">
+                <span class="service-mark" aria-hidden="true">S3</span>
+                <span><strong>Amazon S3</strong><small>${t("serviceDescription")}</small></span>
+              </a>` : `<p>${t("noRecent")}</p>`}
+              <div class="home-actions">
+                <button type="button" class="button" data-action="show-services">${t("viewServices")}</button>
+              </div>
+            </div>
+          </section>
+          <section class="panel home-panel" aria-labelledby="workshop-title">
+            <h2 id="workshop-title">${t("workshop")}</h2>
+            <div class="home-body">
+              <p>${t("workshopHelp")}</p>
+              <div class="home-actions"><a href="#buckets" class="button primary">${t("openS3")}</a></div>
+            </div>
+          </section>
+        </div>`;
+    }
+
+    function renderList() {
+      return `
+        <nav class="resource-tabs" aria-label="${t("bucketTypes")}">
+          <a href="#buckets" aria-current="page">${t("general")}</a>
+          <span>${t("directory")} <small>· ${t("unavailable")}</small></span>
+        </nav>
+        <div id="notice" class="alert" role="status" ${notice ? "" : "hidden"}>
+          ${notice ? escapeHtml(t(notice.key, notice.values)) : ""}
+        </div>
+        <section class="panel" aria-labelledby="table-title">
+          <div class="panel-head">
+            <h1 id="table-title">${t("general")} <span id="bucket-count"></span></h1>
+            <div class="actions">
+              <button type="button" class="button icon" data-action="refresh" title="${t("refresh")}" aria-label="${t("refresh")}">↻</button>
+              <button type="button" class="button" disabled title="${t("unavailable")}">${t("copyArn")}</button>
+              <button type="button" class="button" disabled title="${t("unavailable")}">${t("emptyBucket")}</button>
+              <button type="button" class="button" id="delete-button" data-action="delete">${t("remove")}</button>
+              <a class="button primary" href="#create-bucket">${t("create")}</a>
+            </div>
+          </div>
+          <p class="bucket-intro">${t("listIntro")}</p>
+          <div class="table-toolbar">
+            <label class="search">
+              <span class="sr-only">${t("filter")}</span>
+              <input id="bucket-search" class="field" type="search" placeholder="${t("filter")}" value="${escapeHtml(filter)}">
+            </label>
+            <div class="pager">
+              <button type="button" class="button icon" id="previous" data-action="previous" aria-label="${t("previous")}">‹</button>
+              <span id="page-number"></span>
+              <button type="button" class="button icon" id="next" data-action="next" aria-label="${t("next")}">›</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table aria-labelledby="table-title">
+              <thead>
+                <tr>
+                  <th scope="col"><span class="sr-only">${t("details")}</span></th>
+                  ${sortHeading("name", "name")}
+                  <th scope="col">${t("region")}</th>
+                  ${sortHeading("date", "creationDate")}
+                </tr>
+              </thead>
+              <tbody id="bucket-rows"></tbody>
+            </table>
+          </div>
+          <p id="bucket-range" class="foot" aria-live="polite"></p>
+        </section>
+        <details class="panel account-snapshot">
+          <summary>${t("accountSnapshot")}</summary>
+          <p>${t("accountHelp")}</p>
+        </details>`;
+    }
+
+    function sortHeading(key, label) {
+      return `<th scope="col" data-sort="${key}">
+        <button type="button" class="column-sort" data-action="sort" data-key="${key}">
+          <span>${t(label)}</span><span class="sort-indicator" aria-hidden="true"></span>
+        </button>
+      </th>`;
+    }
+
+    function formatDate(value) {
+      return new Intl.DateTimeFormat(locale, {
+        dateStyle: "medium", timeStyle: "short", timeZone: "America/Sao_Paulo"
+      }).format(new Date(value));
+    }
+
+    function updateSelection() {
+      for (const row of document.querySelectorAll("#bucket-rows tr[data-bucket]")) {
+        row.classList.toggle("selected", row.dataset.bucket === selectedBucket);
+      }
+      document.querySelector("#delete-button").disabled = !selectedBucket;
+    }
+
+    function updateTable() {
+      const query = filter.trim().toLowerCase();
+      const matches = buckets.filter(bucket => bucket.name.includes(query))
+        .sort((left, right) => left[sortBy].localeCompare(right[sortBy]) * (ascending ? 1 : -1));
+      const pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
+      page = Math.min(Math.max(1, page), pageCount);
+      const start = (page - 1) * pageSize;
+      const visible = matches.slice(start, start + pageSize);
+      if (!visible.some(bucket => bucket.name === selectedBucket)) selectedBucket = "";
+      document.querySelector("#bucket-count").textContent = `(${matches.length})`;
+      document.querySelector("#page-number").textContent = `${page} / ${pageCount}`;
+      document.querySelector("#previous").disabled = page === 1;
+      document.querySelector("#next").disabled = page === pageCount;
+      document.querySelector("#bucket-range").textContent = matches.length
+        ? t("showing", { first: start + 1, last: start + visible.length, total: matches.length })
+        : "";
+      for (const heading of document.querySelectorAll("th[data-sort]")) {
+        const active = heading.dataset.sort === sortBy;
+        if (active) heading.setAttribute("aria-sort", ascending ? "ascending" : "descending");
+        else heading.removeAttribute("aria-sort");
+        heading.querySelector(".sort-indicator").textContent = active ? (ascending ? "▴" : "▾") : "↕";
+      }
+      document.querySelector("#bucket-rows").innerHTML = visible.length ? visible.map(bucket => `
+        <tr data-bucket="${escapeHtml(bucket.name)}">
+          <td><label class="select-row"><input type="radio" name="bucket-selection" value="${escapeHtml(bucket.name)}" aria-label="${escapeHtml(t("select", { name: bucket.name }))}" ${bucket.name === selectedBucket ? "checked" : ""}></label></td>
+          <td><a data-bucket-details="${escapeHtml(bucket.name)}" href="#buckets">${escapeHtml(bucket.name)}</a></td>
+          <td>${t("regionValue")}</td>
+          <td>${formatDate(bucket.date)}</td>
+        </tr>`).join("") : `<tr><td class="empty" colspan="4">${t(query ? "noMatches" : "noBuckets")}</td></tr>`;
+      updateSelection();
+    }
+
+    function tile(name, title, { checked = false, disabled = false, help = "" } = {}) {
+      return `<label class="tile">
+        <input type="radio" name="${name}" ${checked ? "checked" : ""} ${disabled ? "disabled" : ""}>
+        <span><strong>${t(title)}</strong>${help ? `<small>${t(help)}</small>` : ""}</span>
+      </label>`;
+    }
+
+    function renderTags() {
+      return draft.tags.map((tag, index) => `
+        <div class="tag-row">
+          <label><span class="field-label">${t("key")}</span><input class="field" data-tag-index="${index}" data-tag-field="key" maxlength="128" value="${escapeHtml(tag.key)}"></label>
+          <label><span class="field-label">${t("value")}</span><input class="field" data-tag-index="${index}" data-tag-field="value" maxlength="256" value="${escapeHtml(tag.value)}"></label>
+          <button type="button" class="button" data-action="remove-tag" data-index="${index}" aria-label="${t("removeTag", { number: index + 1 })}">${t("remove")}</button>
+        </div>`).join("");
+    }
+
+    function renderForm() {
+      return `
+        <h1>${t("create")}</h1>
+        <p class="page-intro">${t("createIntro")}</p>
+        <form id="create-form" class="form-stack" novalidate>
+          <section class="panel form-panel" aria-labelledby="general-title">
+            <h2 id="general-title">${t("generalConfig")}</h2>
+            <div><span class="field-label">${t("region")}</span><p>${t("regionValue")}</p></div>
+            <fieldset><legend>${t("bucketType")}</legend><div class="choice-grid">
+              ${tile("bucket-type", "generalType", { checked: true, help: "generalHelp" })}
+              ${tile("bucket-type", "directoryType", { disabled: true, help: "unavailable" })}
+            </div></fieldset>
+            <fieldset>
+              <legend>${t("namespace")}</legend>
+              <p class="hint">${t("namespaceHelp")}</p>
+              <label class="option"><input type="radio" name="namespace" checked>${t("global")}</label>
+              <label class="option"><input type="radio" name="namespace" disabled>${t("regional")} · ${t("unavailable")}</label>
+            </fieldset>
+            <div>
+              <label class="field-label" for="bucket-name">${t("bucketName")}</label>
+              <input id="bucket-name" class="field" autocomplete="off" autocapitalize="none" spellcheck="false"
+                required maxlength="63" placeholder="sbg-my-first-website" value="${escapeHtml(draft.name)}" aria-describedby="name-help name-error">
+              <p class="hint" id="name-help">${t("nameHelp")}</p>
+              <p class="error" id="name-error" role="alert" hidden></p>
+            </div>
+            <div>
+              <label class="field-label" for="copy-source">${t("copySettings")} <em class="hint">(${t("optional")})</em></label>
+              <p id="copy-help" class="hint">${t("copyHelp")}</p>
+              <select id="copy-source" class="field" aria-describedby="copy-help" ${buckets.length ? "" : "disabled"}>
+                <option value="" disabled ${draft.copyFrom ? "" : "selected"}>${t("chooseBucket")}</option>
+                ${buckets.map(bucket => `<option value="${escapeHtml(bucket.name)}" ${draft.copyFrom === bucket.name ? "selected" : ""}>${escapeHtml(bucket.name)}</option>`).join("")}
+              </select>
+            </div>
+          </section>
+          <section class="panel form-panel" aria-labelledby="ownership-title">
+            <h2 id="ownership-title">${t("ownership")}</h2>
+            <p>${t("ownershipHelp")}</p>
+            <div class="choice-grid" role="group" aria-labelledby="ownership-title">
+              ${tile("ownership", "aclsDisabled", { checked: true, help: "ownerHelp" })}
+              ${tile("ownership", "aclsEnabled", { disabled: true, help: "unavailable" })}
+            </div>
+            <p>${t("ownerSetting")}</p>
+          </section>
+          <section class="panel form-panel" aria-labelledby="access-title">
+            <h2 id="access-title">${t("publicAccess")}</h2>
+            <p>${t("publicHelp")}</p>
+            <fieldset>
+              <legend class="sr-only">${t("publicAccess")}</legend>
+              <label class="option"><input type="checkbox" id="block-all">${t("blockAll")}</label>
+              <div class="sub-options">
+                ${accessOptions.map((key, index) => `<label class="option"><input type="checkbox" data-access="${index}">${t(key)}</label>`).join("")}
+              </div>
+            </fieldset>
+            <label class="option ack" id="access-acknowledgement" hidden>
+              <input type="checkbox" id="access-ack" aria-describedby="access-error" ${draft.acknowledge ? "checked" : ""}>${t("acknowledge")}
+            </label>
+            <p class="error" id="access-error" role="alert" hidden></p>
+          </section>
+          <section class="panel form-panel" aria-labelledby="versioning-title">
+            <h2 id="versioning-title">${t("versioning")}</h2>
+            <p>${t("versionHelp")}</p>
+            <fieldset>
+              <legend class="sr-only">${t("versioning")}</legend>
+              <label class="option"><input type="radio" name="versioning" value="false" ${draft.versioning ? "" : "checked"}>${t("disable")}</label>
+              <label class="option"><input type="radio" name="versioning" value="true" ${draft.versioning ? "checked" : ""}>${t("enable")}</label>
+            </fieldset>
+          </section>
+          <section class="panel form-panel" aria-labelledby="tags-title">
+            <h2 id="tags-title">${t("tags")} <span class="hint">(${t("optional")})</span></h2>
+            <p>${t("tagsHelp")}</p>
+            <div id="tag-rows">${renderTags()}</div>
+            <p class="error" id="tag-error" role="alert" hidden></p>
+            <div><button type="button" class="button" data-action="add-tag">${t("addTag")}</button></div>
+          </section>
+          <section class="panel form-panel" aria-labelledby="encryption-title">
+            <h2 id="encryption-title">${t("encryption")}</h2>
+            <fieldset>
+              <legend>${t("encryptionType")}</legend>
+              <label class="option"><input type="radio" name="encryption" checked>${t("sseS3")}</label>
+              <label class="option"><input type="radio" name="encryption" disabled>${t("sseKms")} · ${t("unavailable")}</label>
+            </fieldset>
+          </section>
+          <details class="panel form-panel advanced" id="advanced" ${draft.advancedOpen ? "open" : ""}>
+            <summary>${t("advanced")}</summary>
+            <span class="field-label">${t("objectLock")}</span>
+            <p>${t("off")} · ${t("unavailable")}</p>
+          </details>
+          <div class="actions form-footer">
+            <a class="button" href="#buckets">${t("cancel")}</a>
+            <button class="button primary" type="submit">${t("create")}</button>
+          </div>
+        </form>`;
+    }
+
+    function syncAccess() {
+      const all = draft.access.every(Boolean);
+      const blockAll = document.querySelector("#block-all");
+      blockAll.checked = all;
+      blockAll.indeterminate = !all && draft.access.some(Boolean);
+      for (const checkbox of document.querySelectorAll("[data-access]")) {
+        checkbox.checked = draft.access[Number(checkbox.dataset.access)];
+      }
+      document.querySelector("#access-acknowledgement").hidden = all;
+    }
+
+    function validBucketName(name) {
+      return /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(name)
+        && !name.includes("..")
+        && !/^(\d+\.){3}\d+$/.test(name)
+        && !reservedPrefixes.some(prefix => name.startsWith(prefix))
+        && !reservedSuffixes.some(suffix => name.endsWith(suffix));
+    }
+
+    function setError(id, key, field) {
+      const message = document.querySelector(`#${id}`);
+      message.textContent = key ? t(key) : "";
+      message.hidden = !key;
+      if (field) {
+        if (key) field.setAttribute("aria-invalid", "true");
+        else field.removeAttribute("aria-invalid");
+      }
+    }
+
+    function submitBucket(event) {
+      event.preventDefault();
+      const name = draft.name;
+      const nameField = document.querySelector("#bucket-name");
+      const ack = document.querySelector("#access-ack");
+      const nameError = !validBucketName(name) ? "nameError"
+        : buckets.some(bucket => bucket.name === name) ? "duplicate" : "";
+      const accessError = !draft.access.every(Boolean) && !draft.acknowledge ? "acknowledgeError" : "";
+      const tagKeys = draft.tags.map(tag => tag.key.trim());
+      const tagError = tagKeys.includes("") || new Set(tagKeys).size !== tagKeys.length ? "tagError" : "";
+      setError("name-error", nameError, nameField);
+      setError("access-error", accessError, ack);
+      setError("tag-error", tagError);
+      if (nameError || accessError || tagError) {
+        const invalid = nameError ? nameField : accessError ? ack : document.querySelector("[data-tag-field=key]");
+        invalid.focus();
+        return;
+      }
+      buckets.push({
+        name, date: new Date().toISOString(), versioning: draft.versioning,
+        tags: draft.tags.slice(), access: draft.access.slice()
+      });
+      notice = { key: "created", values: { name } };
+      filter = "";
+      page = 1;
+      location.hash = "#buckets";
+    }
+
+    function showNotice(key, values) {
+      notice = { key, values };
+      const status = document.querySelector("#notice");
+      status.hidden = false;
+      status.textContent = t(key, values);
+    }
+
+    function openDetails(name) {
+      const bucket = buckets.find(item => item.name === name);
+      if (!bucket) return;
+      const tags = bucket.tags.map(tag => `${escapeHtml(tag.key)} = ${escapeHtml(tag.value)}`).join("<br>");
+      dialog.innerHTML = `
+        <div class="dialog-body">
+          <h2 id="dialog-title">${t("details")}</h2>
+          <dl>
+            <dt>${t("name")}</dt><dd>${escapeHtml(bucket.name)}</dd>
+            <dt>${t("region")}</dt><dd>${t("regionValue")}</dd>
+            <dt>${t("creationDate")}</dt><dd>${formatDate(bucket.date)}</dd>
+            <dt>${t("versioning")}</dt><dd>${t(bucket.versioning ? "on" : "off")}</dd>
+            ${tags ? `<dt>${t("tags")}</dt><dd>${tags}</dd>` : ""}
+          </dl>
+        </div>
+        <form method="dialog" class="dialog-actions"><button class="button" autofocus>${t("close")}</button></form>`;
+      dialog.showModal();
+    }
+
+    function confirmDelete() {
+      const name = selectedBucket;
+      if (!name) return;
+      dialog.innerHTML = `
+        <form id="delete-form">
+          <div class="dialog-body">
+            <h2 id="dialog-title">${t("deleteTitle")}</h2>
+            <p>${t("deleteHelp")} <strong>${escapeHtml(name)}</strong></p>
+            <label><span class="field-label">${t("bucketName")}</span><input class="field" id="delete-name" autocomplete="off" autofocus required></label>
+          </div>
+          <div class="dialog-actions">
+            <button type="button" class="button" data-action="close-dialog">${t("cancel")}</button>
+            <button type="submit" class="button danger" id="confirm-delete" disabled>${t("remove")}</button>
+          </div>
+        </form>`;
+      const input = dialog.querySelector("#delete-name");
+      dialog.querySelector("#delete-form").addEventListener("submit", event => {
+        event.preventDefault();
+        if (input.value !== name) return;
+        const index = buckets.findIndex(bucket => bucket.name === name);
+        if (index === -1) return;
+        buckets.splice(index, 1);
+        selectedBucket = "";
+        dialog.close();
+        updateTable();
+        showNotice("deleted", { name });
+        document.querySelector("#bucket-search").focus();
+      });
+      input.addEventListener("input", () => {
+        dialog.querySelector("#confirm-delete").disabled = input.value !== name;
+      });
+      dialog.showModal();
+    }
+
+    function changeRoute(focusMain) {
+      const route = location.hash === "#create-bucket" ? "create"
+        : location.hash === "#buckets" ? "list" : "home";
+      if (dialog.open) dialog.close();
+      if (route === "create" && currentPage !== "create") {
+        draft = newDraft();
+        notice = null;
+      }
+      if (route !== "create") draft = null;
+      if (route !== "home") visitedS3 = true;
+      currentPage = route;
+      render(focusMain);
+      window.scrollTo(0, 0);
+    }
+
+    function updateServiceSearch() {
+      const input = document.querySelector("#service-search");
+      const query = input.value.trim().toLowerCase();
+      const matches = ["amazon s3", "s3", t("serviceDescription").toLowerCase()].some(value => value.includes(query));
+      document.querySelector("#search-results").hidden = !query;
+      document.querySelector("#service-result").hidden = !matches;
+      document.querySelector("#no-service").hidden = matches;
+    }
+
+    app.addEventListener("input", event => {
+      const input = event.target;
+      if (input.id === "service-search") {
+        updateServiceSearch();
+      } else if (input.id === "bucket-search") {
+        filter = input.value;
+        page = 1;
+        updateTable();
+      } else if (input.id === "bucket-name") {
+        draft.name = input.value;
+        setError("name-error", "", input);
+      } else if (input.dataset.tagField) {
+        draft.tags[Number(input.dataset.tagIndex)][input.dataset.tagField] = input.value;
+        setError("tag-error", "");
+      }
+    });
+
+    app.addEventListener("focusin", event => {
+      if (event.target.id === "service-search") updateServiceSearch();
+    });
+
+    app.addEventListener("keydown", event => {
+      if (!event.target.closest("#service-search-form")) return;
+      if (event.key === "Escape") {
+        document.querySelector("#service-search").focus();
+        document.querySelector("#search-results").hidden = true;
+      } else if (event.key === "ArrowDown"
+        && !document.querySelector("#search-results").hidden
+        && !document.querySelector("#service-result").hidden) {
+        event.preventDefault();
+        document.querySelector("#service-result").focus();
+      }
+    });
+
+    app.addEventListener("focusout", event => {
+      const form = event.target.closest("#service-search-form");
+      if (form && !form.contains(event.relatedTarget)) document.querySelector("#search-results").hidden = true;
+    });
+
+    app.addEventListener("change", event => {
+      const input = event.target;
+      if (input.id === "language") {
+        if (draft) draft.advancedOpen = document.querySelector("#advanced").open;
+        locale = input.value;
+        try { localStorage.setItem("sbg-preview-language", locale); } catch {}
+        render();
+        document.querySelector("#language").focus();
+      } else if (input.name === "bucket-selection") {
+        selectedBucket = input.value;
+        updateSelection();
+      } else if (input.id === "block-all" || input.dataset.access !== undefined) {
+        if (input.id === "block-all") draft.access.fill(input.checked);
+        else draft.access[Number(input.dataset.access)] = input.checked;
+        draft.acknowledge = false;
+        const ack = document.querySelector("#access-ack");
+        ack.checked = false;
+        setError("access-error", "", ack);
+        syncAccess();
+      } else if (input.id === "access-ack") {
+        draft.acknowledge = input.checked;
+        setError("access-error", "", input);
+      } else if (input.name === "versioning") {
+        draft.versioning = input.value === "true";
+      } else if (input.id === "copy-source") {
+        const source = buckets.find(bucket => bucket.name === input.value);
+        if (!source) return;
+        draft.copyFrom = source.name;
+        draft.access = source.access?.slice() ?? accessOptions.map(() => true);
+        draft.acknowledge = false;
+        draft.versioning = source.versioning;
+        draft.tags = source.tags.map(tag => ({ ...tag }));
+        draft.advancedOpen = document.querySelector("#advanced").open;
+        render();
+        document.querySelector("#copy-source").focus({ preventScroll: true });
+      }
+    });
+
+    app.addEventListener("click", event => {
+      const target = event.target.closest("button[data-action], a");
+      if (!target) return;
+      if (target.dataset.bucketDetails) {
+        event.preventDefault();
+        openDetails(target.dataset.bucketDetails);
+        return;
+      }
+      const menu = target.closest(".service-menu");
+      if (menu) menu.open = false;
+      if (target.id === "service-result") {
+        document.querySelector("#service-search").value = "";
+        updateServiceSearch();
+        if (currentPage === "list") document.querySelector("#main").focus();
+      }
+      switch (target.dataset.action) {
+        case "skip-main":
+          event.preventDefault();
+          document.querySelector("#main").focus();
+          break;
+        case "sort":
+          ascending = sortBy === target.dataset.key ? !ascending : true;
+          sortBy = target.dataset.key;
+          page = 1;
+          updateTable();
+          break;
+        case "show-services": {
+          const services = document.querySelector("#service-menu");
+          services.open = true;
+          services.querySelector("summary").focus();
+          break;
+        }
+        case "toggle-navigation": {
+          const workspace = document.querySelector(".workspace");
+          sidebarOpen[currentPage] = !sidebarOpen[currentPage];
+          document.querySelector("#s3-navigation").hidden = !sidebarOpen[currentPage];
+          workspace.classList.toggle("without-sidebar", !sidebarOpen[currentPage]);
+          target.setAttribute("aria-expanded", String(sidebarOpen[currentPage]));
+          break;
+        }
+        case "refresh":
+          updateTable();
+          showNotice("refreshed");
+          break;
+        case "delete":
+          confirmDelete();
+          break;
+        case "previous":
+        case "next":
+          page += target.dataset.action === "next" ? 1 : -1;
+          updateTable();
+          if (target.disabled) document.querySelector("#bucket-search").focus();
+          break;
+        case "add-tag":
+        case "remove-tag": {
+          const adding = target.dataset.action === "add-tag";
+          const index = adding ? draft.tags.length : Number(target.dataset.index);
+          if (adding) draft.tags.push({ key: "", value: "" });
+          else draft.tags.splice(index, 1);
+          document.querySelector("#tag-rows").innerHTML = renderTags();
+          setError("tag-error", "");
+          const key = document.querySelector(`[data-tag-index="${index}"][data-tag-field="key"]`);
+          (key || document.querySelector('[data-action="add-tag"]')).focus();
+          break;
+        }
+      }
+    });
+
+    app.addEventListener("submit", event => {
+      if (event.target.id === "create-form") submitBucket(event);
+      if (event.target.id === "service-search-form") {
+        event.preventDefault();
+        updateServiceSearch();
+        if (!document.querySelector("#search-results").hidden && !document.querySelector("#service-result").hidden) {
+          document.querySelector("#service-result").click();
+        }
+      }
+    });
+
+    dialog.addEventListener("click", event => {
+      if (event.target.dataset.action === "close-dialog") dialog.close();
+    });
+
+    window.addEventListener("hashchange", () => changeRoute(true));
+    changeRoute(false);
+  </script>
+</body>
+</html>

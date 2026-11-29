@@ -1,0 +1,71 @@
+/* Project chrome and accessibility adjustments over the supplied template. */
+.nav, .foot { background: #2d2741; }
+.brand { display: inline-flex; align-items: center; gap: 8px; color: white; font-weight: 700; white-space: nowrap; }
+.brand:hover { text-decoration: underline; }
+.brand-mark { border: 1px solid #cabefa; border-radius: 4px; padding: 2px 6px; color: #e5dbff; font-size: 12px; }
+.nav .srch { position: relative; }
+.nav .srch input { width: 100%; color: white; border: none; background: transparent; font: inherit; }
+.nav .srch input::placeholder { color: #c8c2d7; }
+.nav .srch button { color: white; background: transparent; border: 0; white-space: nowrap; }
+.nav details { position: relative; }
+.nav summary { cursor: pointer; white-space: nowrap; }
+.navmenu { position: absolute; z-index: 10; inset-inline-end: 0; top: 100%; min-width: 205px; border: 1px solid var(--bd); border-radius: 8px; padding: 12px; background: var(--card); color: var(--tx); }
+.navmenu label { display: grid; gap: 4px; margin: 6px 0; }
+.navmenu select { color: var(--tx); background: var(--card); border: 1px solid var(--bd); height: 32px; }
+.navmenu select option { color: var(--tx); background: var(--card); }
+.connection { white-space: nowrap; font-size: 12px; }
+.connection.ok { color: #9aeab0; }
+.connection.er { color: #ffd3dc; }
+.foot { gap: 16px; }
+.foot .legal { color: #f8f3ff; }
+.link-button { appearance: none; border: 0; padding: 0; color: var(--lnk); background: transparent; text-align: inherit; font: inherit; cursor: pointer; }
+.link-button:hover { text-decoration: underline; }
+.foot .link-button, .nav .link-button { color: white; }
+.side .it { display: block; text-align: start; }
+.side[hidden] { display: none; }
+.side .it.on { text-decoration: none; }
+.tab { border: 0; background: transparent; font: inherit; font-weight: 700; }
+.btn { font-family: inherit; font-size: 14px; line-height: 20px; }
+:focus-visible { outline: 2px solid var(--lnk); outline-offset: 2px; }
+.nav :focus-visible, .foot :focus-visible { outline-color: #cabefa; }
+.skip { position: absolute; z-index: 20; padding: 6px 10px; background: var(--card); transform: translateY(-150%); }
+.skip:focus { transform: none; }
+input[aria-invalid="true"] { border-color: var(--er); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.crumb { overflow-wrap: anywhere; }
+.main { min-width: 0; }
+dialog.mod { color: var(--tx); border: 1px solid var(--bd); max-height: calc(100dvh - 24px); width: min(560px, calc(100% - 24px)); overflow-y: auto; }
+dialog.mod::backdrop { background: rgba(0, 7, 22, .6); }
+dialog.wide { max-width: 760px; }
+.field-row { margin-top: 14px; }
+.block-flags { display: grid; gap: 8px; padding-inline-start: 24px; }
+.gap-bottom { margin-bottom: 10px; }
+.pill-actions { margin: 10px 0 2px; }
+.grow-search { flex: 1 1 170px; max-width: 640px; }
+.notice { overflow-wrap: anywhere; }
+.notice > :first-child { min-width: 0; }
+.options label { display: block; }
+.select-cell { width: 36px; }
+.sort { font-weight: 700; color: inherit; }
+.folder-icon { margin-right: 3px; }
+.button-set { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+.drop { border: 1px dashed var(--lnk); border-radius: 8px; padding: 10px; }
+.progress { width: min(110px, 100%); }
+.kv { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 10px 0 0; }
+.kv dd { margin: 0; overflow-wrap: anywhere; }
+.kv div { min-width: 0; }
+.policy { width: 100%; min-height: 155px; resize: vertical; background: var(--card); color: var(--tx); border: 1px solid var(--bd); border-radius: 8px; padding: 8px 12px; font: 13px/20px ui-monospace, monospace; }
+.policy-view { white-space: pre-wrap; overflow-wrap: anywhere; }
+.drawer-hit { display: none; }
+@media (max-width:800px) {
+  .nav { min-height: 56px; height: auto; padding-block: 8px; flex-wrap: wrap; gap: 8px; }
+  .nav .desktop, .foot .desktop, .connection.desktop { display: none; }
+  .foot { height: auto; min-height: 40px; flex-wrap: wrap; gap: 4px 10px; padding-block: 6px; }
+  .footer-spacer { display: none; }
+  .side[data-mobile="true"] { display: block; position: absolute; z-index: 4; width: min(280px, 87vw); max-height: 70dvh; box-shadow: 2px 4px 12px #0005; }
+  .wrap { position: relative; }
+  .main { padding: 14px; }
+  .row { row-gap: 8px; }
+  .opt { min-width: min(260px, 100%); }
+  .card { padding: 13px 14px; }
+}

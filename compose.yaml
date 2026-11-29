@@ -1,0 +1,38 @@
+services:
+  aws-emulator:
+    image: aws-emulator
+    build: .
+    container_name: aws-emulator
+    ports:
+      - "127.0.0.1:9297:9297"
+    environment:
+      EMULATOR_BIND_ADDRESS: "0.0.0.0"
+      EMULATOR_TELEMETRY: "off"
+    volumes:
+      - "${SBG_EMULATOR_HOME:-${USERPROFILE:-${HOME}}/.aws/emulator}:/home/emulator/.aws/emulator"
+    mem_limit: 2g
+    memswap_limit: 2g
+    command: ["-p", "9297"]
+
+  sbg-cloud-lab:
+    image: sbg-cloud-lab:0.1.0
+    build:
+      context: .
+      dockerfile: Dockerfile.console
+    depends_on:
+      - aws-emulator
+    environment:
+      SBG_CONTAINER: "true"
+      SBG_EMULATOR_ENDPOINT: "https://aws-emulator:9297"
+      SBG_EMULATOR_FILES: "/emulator/9297"
+    volumes:
+      - "${SBG_EMULATOR_HOME:-${USERPROFILE:-${HOME}}/.aws/emulator}:/emulator:ro"
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8081:8081"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    mem_limit: 384m
