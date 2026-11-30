@@ -366,7 +366,8 @@ export function registerS3(app: FastifyInstance, emulator: Emulator, websitePort
     const { bucket: Bucket, client } = await withBucket(request.params.bucket);
     const Key = objectKey(request.query.key);
     const result = await client.headObject({ Bucket, Key });
-    return { key: Key, contentType: result.ContentType, size: result.ContentLength, metadata: result.Metadata ?? {} };
+    return { key: Key, contentType: result.ContentType, size: result.ContentLength, metadata: result.Metadata ?? {},
+      modified: result.LastModified, storageClass: result.StorageClass ?? "STANDARD", encryption: result.ServerSideEncryption };
   });
 
   app.get<{ Params: Bucket; Querystring: ObjectQuery }>(bucketPath + "/object", async (request, reply) => {

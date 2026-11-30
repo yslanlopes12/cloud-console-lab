@@ -5,7 +5,9 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 import { useTranslation } from "react-i18next";
 import { api, type Status } from "./api";
 import { BucketList, CreateBucket } from "./Buckets";
+import { ObjectPageView } from "./Objects";
 import { BucketDetails } from "./BucketDetails";
+import { PolicyPage } from "./Policy";
 import { Flash, NoticeContext, regionLabel, type Notice } from "./ui";
 import { preference, storePreference } from "./i18n";
 import "./styles/template.css";
@@ -25,9 +27,11 @@ function Console() {
   const [mobile, setMobile] = useState(() => matchMedia("(max-width: 800px)").matches);
   const [theme, setTheme] = useState<Theme>(() => {
     const saved = preference("theme");
-    return saved === "dark" || saved === "light" ? saved : "system";
+    return saved === "system" || saved === "light" ? saved : "dark";
   });
   const [search, setSearch] = useState("");
+  const [showSearch, setShowSearch] = useState(false);
+  const matchesS3 = "amazon s3".includes(search.trim().toLowerCase());
   const location = useLocation();
   const navigate = useNavigate();
   const main = useRef<HTMLElement>(null);
@@ -61,15 +65,19 @@ function Console() {
   return <NoticeContext.Provider value={setNotice}>
     <a className="skip" href="#main" onClick={event => { event.preventDefault(); main.current?.focus(); }}>{t("skip")}</a>
     <header className="nav">
-      <Link className="brand" to="/"><span className="brand-mark">SBG</span> Cloud Lab</Link>
-      <button className="link-button desktop" aria-label={t("services")} onClick={() => { navigate("/"); setNotice(null); }}>▦</button>
-      <form className="srch desktop" role="search" onSubmit={event => {
+      <Link className="brand" to="/"><img src="/builder-group.svg" alt="" width="25" height="25" /> SBG Cloud Lab</Link>
+      <details className="desktop"><summary>{t("services")}</summary><div className="navmenu">
+        <Link to="/" onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); setNotice(null); }}>Amazon S3</Link>
+      </div></details>
+      <form className="srch desktop" role="search" onFocus={() => setShowSearch(true)}
+        onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setShowSearch(false); }}
+        onKeyDown={event => { if (event.key === "Escape") setShowSearch(false); }} onSubmit={event => {
         event.preventDefault();
-        if (search.trim() && !"amazon s3".includes(search.trim().toLowerCase())) {
-          setNotice({ kind: "in", key: "noticeUnavailable", values: { item: search.trim() } });
-        } else { navigate("/"); setNotice(null); }
+        if (matchesS3) { navigate("/"); setNotice(null); setShowSearch(false); setSearch(""); }
+        else setShowSearch(true);
       }}>
-        <input type="search" aria-label={t("search")} placeholder={t("search")} value={search} onChange={event => setSearch(event.target.value)} />
+        <input type="search" aria-label={t("search")} placeholder={t("search")} value={search} onChange={event => { setSearch(event.target.value); setShowSearch(true); }} />
+        {showSearch && search.trim() && <div className="service-results">{matchesS3 ? <button type="submit">Amazon S3</button> : <span>{t("noMatches")}</span>}</div>}
       </form>
       <span className="sp" />
       <span className={"connection desktop " + (connection === "connected" ? "ok" : "er")} role="status">{t(connection)}</span>
@@ -100,17 +108,19 @@ function Console() {
         <h3>▾ {t("buckets")}</h3>
         {sidebarItems.map(item => item === "generalBuckets"
           ? <Link className="it on" key={item} to="/" onClick={() => { setDrawer(false); setNotice(null); }}>{t(item)}</Link>
-          : <button className="link-button it" key={item} onClick={() => unavailable(item)}>{t(item)}</button>)}
-        <hr /><button className="link-button it" onClick={() => unavailable("accountBlock")}>{t("accountBlock")}</button>
+          : <button title={t("outsideLab")} className="link-button it upcoming" key={item} onClick={() => { setDrawer(false); unavailable(item); }}>{t(item)}</button>)}
+        <hr /><button title={t("outsideLab")} className="link-button it upcoming" onClick={() => { setDrawer(false); unavailable("accountBlock"); }}>{t("accountBlock")}</button>
         <h3>▾ {t("lens")}</h3>
         {["dashboards", "lensGroups", "organizations", "feature"].map(item =>
-          <button className="link-button it" key={item} onClick={() => unavailable(item)}>{t(item)}</button>)}
+          <button title={t("outsideLab")} className="link-button it upcoming" key={item} onClick={() => { setDrawer(false); unavailable(item); }}>{t(item)}</button>)}
       </nav>
       <main className="main" id="main" tabIndex={-1} ref={main}>
         {notice && <Flash notice={notice} clear={() => setNotice(null)} />}
         <Routes>
           <Route path="/" element={<BucketList />} />
           <Route path="/buckets/create" element={<CreateBucket region={region} />} />
+          <Route path="/buckets/:bucket/permissions/policy" element={<PolicyPage />} />
+          {(["overview", "upload", "preview"] as const).map(page => <Route key={page} path={"/buckets/:bucket/" + page} element={<ObjectPageView page={page} />} />)}
           <Route path="/buckets/:bucket/:tab?" element={<BucketDetails />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

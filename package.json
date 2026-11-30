@@ -9,6 +9,7 @@
   "scripts": {
     "build": "tsc -p frontend/tsconfig.json && vite build frontend && tsc -p backend/tsconfig.json",
     "start": "node backend/dist/server.js",
+    "site:aluno": "node exemplos/site-aluno/servidor.mjs",
     "test": "vitest run tests/unit",
     "test:e2e": "playwright test"
   },

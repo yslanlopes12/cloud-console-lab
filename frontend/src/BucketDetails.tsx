@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { api, pathFor, type AccessBlock, type BucketProperties, type PermissionDetails } from "./api";
+import { PolicyCard } from "./Policy";
 import { Objects } from "./Objects";
 import { Card, Confirmation, Crumbs, ErrorMessage, Flash, Loading, Modal, errorCode, formattedDate, regionLabel, useNotice, useTask } from "./ui";
 
@@ -53,9 +54,10 @@ function Properties({ config }: { config: BucketProperties }) {
     <Card title={t("tags")}><p>{config.tags.map(tag => `${tag.Key} = ${tag.Value}`).join(", ") || t("notConfigured")}</p></Card>
     <Card title={t("website")} action={<button className="btn" onClick={() => setEditor("website")}>{t("edit")}</button>}>
       <p>{t(config.website ? "enabled" : "disabled")}</p>
+      {config.website && <p><Link to={"/buckets/" + encodeURIComponent(config.bucket) + "/permissions"}>{t("reviewAccess")}</Link></p>}
       {config.website && <dl className="kv"><div><dt>{t("index")}</dt><dd>{config.website.index || "—"}</dd></div>
         <div><dt>{t("errorDocument")}</dt><dd>{config.website.error || "—"}</dd></div>
-        {config.website.endpoint && <div><dt>{t("endpoint")}</dt>
+        {config.website.endpoint && <div><dt><b>{t("endpoint")}</b></dt>
           <dd><a href={config.website.endpoint} rel="noopener noreferrer" target="_blank">{config.website.endpoint}</a></dd></div>}
       </dl>}
     </Card>
@@ -117,7 +119,7 @@ function WebsiteEditor({ config, close }: { config: BucketProperties; close: () 
 
 function Permissions({ config }: { config: BucketProperties }) {
   const { t } = useTranslation();
-  const [editor, setEditor] = useState<"block" | "policy" | "cors" | null>(null);
+  const [editor, setEditor] = useState<"block" | "cors" | null>(null);
   const permissions = useQuery({
     queryKey: ["permissions", config.bucket],
     queryFn: () => api<PermissionDetails>(pathFor(config.bucket) + "/permissions"),
@@ -133,17 +135,14 @@ function Permissions({ config }: { config: BucketProperties }) {
     </Card>
     {permissions.isPending && <Loading />}
     {permissions.error && <Flash notice={{ kind: "er", key: "errors." + errorCode(permissions.error) }} />}
-    <Card title={t("policy")} action={<button className="btn" disabled={!permissions.data} onClick={() => setEditor("policy")}>{t("edit")}</button>}>
-      <p className="mut">{t("policyHelp")}</p>
-      {permissions.data?.policy ? <pre className="policy-view">{permissions.data.policy}</pre> : <p>{t("notConfigured")}</p>}
-    </Card>
+    {permissions.data && <PolicyCard bucket={config.bucket} policy={permissions.data.policy} block={block} />}
     <Card title={t("ownership")}><p>{config.ownership === "BucketOwnerEnforced" ? t("ownerEnforced") : config.ownership ?? t("notConfigured")}</p></Card>
     <Card title={t("acl")}><p>{permissions.data?.acl.join(", ") || t("notConfigured")}</p></Card>
     <Card title={t("cors")} action={<button className="btn" disabled={!permissions.data} onClick={() => setEditor("cors")}>{t("edit")}</button>}>
       {permissions.data?.cors.length ? <pre className="policy-view">{JSON.stringify(permissions.data.cors, null, 2)}</pre> : <p>{t("notConfigured")}</p>}
     </Card>
     {editor === "block" && <BlockEditor config={config} close={() => setEditor(null)} />}
-    {(editor === "policy" || editor === "cors") && <PermissionsEditor field={editor} config={config} controls={permissions.data} close={() => setEditor(null)} />}
+    {editor === "cors" && <CorsEditor config={config} controls={permissions.data} close={() => setEditor(null)} />}
   </>;
 }
 
@@ -187,11 +186,11 @@ function BlockEditor({ config, close }: { config: BucketProperties; close: () =>
   </form></Modal>;
 }
 
-function PermissionsEditor({ field, config, controls, close }: {
-  field: "policy" | "cors"; config: BucketProperties; controls: PermissionDetails | undefined; close: () => void;
+function CorsEditor({ config, controls, close }: {
+  config: BucketProperties; controls: PermissionDetails | undefined; close: () => void;
 }) {
   const { t } = useTranslation();
-  const [value, setValue] = useState(field === "policy" ? controls?.policy ?? "" : JSON.stringify(controls?.cors ?? [], null, 2));
+  const [value, setValue] = useState(JSON.stringify(controls?.cors ?? [], null, 2));
   const [error, setError] = useState("");
   const task = useTask();
   const notice = useNotice();
@@ -199,56 +198,17 @@ function PermissionsEditor({ field, config, controls, close }: {
   function save(event: FormEvent) {
     event.preventDefault();
     void task.run(async () => {
-      await api(pathFor(config.bucket) + "/settings/" + field, "PUT", { value });
+      await api(pathFor(config.bucket) + "/settings/cors", "PUT", { value });
       await Promise.all([cache.invalidateQueries({ queryKey: ["bucket", config.bucket] }), cache.invalidateQueries({ queryKey: ["permissions", config.bucket] })]);
       close();
       notice({ kind: "ok", key: "settingsSaved" });
     }, setError);
   }
-  const label = t(field);
-  function formatPolicy() {
-    try {
-      const formatted = JSON.stringify(JSON.parse(value), null, 2);
-      setValue(formatted);
-      setError("");
-    } catch {
-      setError("InvalidPolicyJson");
-    }
-  }
-  return <Modal title={label} close={close} busy={task.busy} wide><form onSubmit={save}>
-      <div className="field-row">
-        {field === "policy" && <p className="mut">{t("policyHelp")}</p>}
-        <div className="row">
-          <label className="lbl" htmlFor="permission-json">{label}</label>
-          {field === "policy" && <><span className="sp" /><button type="button" className="btn"
-            disabled={task.busy || !value.trim()} aria-keyshortcuts="Alt+Shift+F" title="Alt+Shift+F"
-            onClick={formatPolicy}>{t("formatJson")}</button></>}
-        </div>
-        <textarea className="policy" id="permission-json" value={value} spellCheck={false}
-          onKeyDown={event => {
-            if (field === "policy" && event.altKey && event.shiftKey && event.code === "KeyF") {
-              event.preventDefault();
-              if (!task.busy && value.trim()) formatPolicy();
-            }
-          }}
-          onChange={event => { setValue(event.target.value); setError(""); }} />
-        {error === "InvalidPolicyJson" && <p className="err" role="alert">{t("invalidPolicyJson")}</p>}
-        {field === "policy" && <details className="field-row">
-          <summary>{t("policyGuide.title")}</summary>
-          <ul>
-            <li><code>Version</code> · {t("policyGuide.version")} <code>2012-10-17</code>.</li>
-            <li><code>Statement</code> · {t("policyGuide.statement")}</li>
-            <li><code>Sid</code> · {t("policySid")} <code>AllowPublicRead</code>.{" "}
-              <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_sid.html"
-                target="_blank" rel="noopener noreferrer">{t("policySidDocs")}</a></li>
-            <li><code>Effect</code> · {t("policyGuide.effect")} <code>Allow</code>.</li>
-            <li><code>Principal</code> · {t("policyGuide.principal")} <code>*</code>.</li>
-            <li><code>Action</code> · {t("policyGuide.action")} <code>s3:GetObject</code>.</li>
-            <li><code>Resource</code> · {t("policyGuide.resource", { arn: `arn:aws:s3:::${config.bucket}/*` })}</li>
-          </ul>
-        </details>}
-      </div>
-    {error && error !== "InvalidPolicyJson" && <ErrorMessage code={error} />}
+  return <Modal title={t("cors")} close={close} busy={task.busy} wide><form onSubmit={save}>
+    <label htmlFor="permission-json">{t("cors")}</label>
+    <textarea className="policy" id="permission-json" value={value} spellCheck={false}
+      onChange={event => { setValue(event.target.value); setError(""); }} />
+    {error && <ErrorMessage code={error} />}
     <div className="button-set field-row"><button type="button" className="btn g" onClick={close} disabled={task.busy}>{t("cancel")}</button>
       <button className="btn p" disabled={task.busy}>{t("save")}</button></div>
   </form></Modal>;

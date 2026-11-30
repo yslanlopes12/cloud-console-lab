@@ -1,8 +1,20 @@
 /* Project chrome and accessibility adjustments over the supplied template. */
-.nav, .foot { background: #2d2741; }
+.nav, .foot { background: #10172e; }
+.nav { border-bottom: 2px solid #7764c6; }
+.nav .srch { background: #1a2343; border-color: #65759b; }
 .brand { display: inline-flex; align-items: center; gap: 8px; color: white; font-weight: 700; white-space: nowrap; }
 .brand:hover { text-decoration: underline; }
-.brand-mark { border: 1px solid #cabefa; border-radius: 4px; padding: 2px 6px; color: #e5dbff; font-size: 12px; }
+.community { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 18px; margin-bottom: 16px; padding: 18px 24px; border-radius: 12px; background: linear-gradient(112deg,#17244d,#223e89 65%,#493774); color: #fff; }
+.community::after { content: ""; position: absolute; z-index: -1; width: 180px; height: 180px; right: -30px; top: -54px; transform: rotate(12deg); background: url("/builder-group.svg") center/contain no-repeat; opacity: .09; }
+.community span { font-size: 11px; font-weight: 700; color: #dfccff; letter-spacing: .13em; }
+.community strong { display: block; font-size: clamp(20px, 2vw, 26px); line-height: 1.2; }
+.community p { margin: 4px 0 0; color: #e1e7ff; }
+.community img { flex: none; }
+.btn.p:not(:disabled), .burger { background: #c7b5ff; border-color: #c7b5ff; color: #191432; font-weight: 700; }
+.btn.p:hover:not(:disabled) { background: #ded2ff; border-color: #9a87dc; }
+.side .upcoming { color: var(--mut); }
+.side .it.on { border-inline-start: 3px solid var(--lnk); padding-inline-start: 9px; background: var(--sel); }
+input, progress { accent-color: var(--lnk); }
 .nav .srch { position: relative; }
 .nav .srch input { width: 100%; color: white; border: none; background: transparent; font: inherit; }
 .nav .srch input::placeholder { color: #c8c2d7; }
@@ -69,3 +81,27 @@ dialog.wide { max-width: 760px; }
   .opt { min-width: min(260px, 100%); }
   .card { padding: 13px 14px; }
 }
+.collection-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.collection-head .row { gap: 6px; }
+.collection-head .gap-bottom, .collection-head .pill-actions { margin: 0; }
+.collection-head .btn { padding-inline: 12px; }
+.object-heading { margin-bottom: 16px; overflow-wrap: anywhere; }
+.object-image { max-width: 100%; max-height: 65vh; object-fit: contain; }
+.side .it:disabled { color: var(--mut); cursor: default; text-decoration: none; }
+.service-results { position: absolute; z-index: 5; inset: 100% 0 auto; padding: 8px; border: 1px solid var(--bd); border-radius: 8px; background: var(--card); color: var(--tx); }
+.nav .service-results button { color: var(--lnk); width: 100%; text-align: start; cursor: pointer; padding: 6px; }
+.nav details.desktop .navmenu { inset-inline: 0 auto; }
+.policy-panel, .policy-workspace { border: 1px solid var(--bd); border-radius: 8px; background: var(--card); }
+.policy-panel { padding: 12px; min-height: 6rem; max-height: 24rem; overflow: auto; }
+.policy-tools { margin: 18px 0 8px; }
+.policy-workspace { display: flex; height: clamp(16rem, 45vh, 32rem); overflow: hidden; }
+.policy-workspace:focus-within { outline: 2px solid var(--lnk); }
+.policy-workspace pre, .policy-workspace textarea { margin: 0; padding: 10px; border: 0; font: 14px/22px ui-monospace, monospace; tab-size: 2; white-space: pre; }
+.line-numbers { flex: none; background: var(--bg); color: var(--mut); text-align: right; overflow: hidden; }
+.policy-input { flex: 1; min-width: 0; position: relative; }
+.policy-input pre, .policy-input textarea { position: absolute; inset: 0; width: 100%; height: 100%; overflow: scroll; }
+.policy-input pre { pointer-events: none; }
+.policy-input textarea { resize: none; color: transparent; caret-color: var(--tx); background: transparent; outline: none; }
+.json-key { color: var(--lnk); }
+.json-string { color: var(--ok); }
+@media (forced-colors: active) { .policy-input pre { visibility: hidden; } .policy-input textarea { color: CanvasText; } }

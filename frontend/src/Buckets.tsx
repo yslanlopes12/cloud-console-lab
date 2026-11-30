@@ -66,6 +66,11 @@ export function BucketList() {
     </th>;
 
   return <>
+    <aside className="community">
+      <img src="/builder-group.svg" alt="" width="50" height="50" />
+      <div><span>CESUPA</span><strong>AWS Student Builder Group</strong>
+        <p>{t("communityWorkshop")}</p></div>
+    </aside>
     <section className="card">
       <div className="row">
         <button className="link-button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded} aria-controls="snapshot"
@@ -86,7 +91,7 @@ export function BucketList() {
       <button className="tab" onClick={() => unavailable("directory")}>{t("directory")}</button>
     </nav>
     <section className="card">
-      <div className="row"><h1>{t("generalBuckets")} <span className="mut">({rows.length})</span></h1>
+      <div className="collection-head"><div className="row"><h1>{t("generalBuckets")} <span className="mut">({rows.length})</span></h1>
         <span className="badge">{t("allRegions")}</span>
       </div>
       <div className="row pill-actions">
@@ -100,7 +105,7 @@ export function BucketList() {
         <button className="btn g" disabled={!selected} onClick={() => setModal("delete")}>{t("delete")}</button>
         <Link className="btn p" to="/buckets/create">{t("createBucket")}</Link>
       </div>
-      <p className="mut">{t("bucketIntro")}</p>
+      </div><p className="mut">{t("bucketIntro")}</p>
       <div className="row gap-bottom">
         <label className="grow-search"><span className="sr-only">{t("findBuckets")}</span>
           <input type="text" placeholder={t("findBuckets")} value={filter} onChange={event => { setFilter(event.target.value); setPage(0); }} />

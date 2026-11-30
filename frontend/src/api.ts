@@ -59,10 +59,14 @@ export function uploadObject(bucket: string, key: string, file: File, progress: 
   });
 }
 
-export async function downloadObject(bucket: string, key: string) {
+export async function readObject(bucket: string, key: string) {
   const response = await fetch("/api/v1" + pathFor(bucket) + "/object?" + new URLSearchParams({ key }), { headers });
   if (!response.ok) throw new ApiError((await response.json().catch(() => ({}))).code ?? "InvalidRequest");
-  const url = URL.createObjectURL(await response.blob());
+  return response.blob();
+}
+
+export async function downloadObject(bucket: string, key: string) {
+  const url = URL.createObjectURL(await readObject(bucket, key));
   const link = document.createElement("a");
   link.href = url;
   link.download = key.split("/").at(-1) || "object";

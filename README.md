@@ -2,7 +2,7 @@
 
 Laboratório educacional de Amazon S3 para a oficina **Do Zero à Nuvem**. Os alunos criam buckets, enviam arquivos, escrevem políticas de acesso e publicam um site estático usando o AWS Emulator em execução local. O laboratório dispensa uma conta AWS.
 
-![Tela de buckets do SBG Cloud Lab](tests/e2e/workshop.spec.ts-snapshots/buckets-light-1366x768-win32.png)
+![Tela de buckets do SBG Cloud Lab](tests/e2e/workshop.spec.ts-snapshots/buckets-dark-1366x768-win32.png)
 
 ## O que dá para praticar
 
@@ -11,7 +11,32 @@ Laboratório educacional de Amazon S3 para a oficina **Do Zero à Nuvem**. Os al
 - Configurar bloqueio de acesso público e escrever uma política de bucket com guia de campos, referências da AWS e formatação de JSON.
 - Publicar um site estático com documento inicial e página de erro personalizada.
 
-O console abre em inglês. Em **Settings**, você pode selecionar português do Brasil e alternar entre os temas claro, escuro e do sistema.
+No primeiro acesso, o console abre em inglês e usa o tema escuro da oficina do AWS Student Builder Group do CESUPA. Em **Settings**, você pode selecionar português do Brasil e alternar entre os temas claro, escuro e do sistema.
+
+## Paleta de cores
+
+O azul-marinho da VM é a base do console. O lilás identifica as ações principais e a marca do AWS Student Builder Group do CESUPA.
+
+| Uso | Variável CSS | Tema escuro | Tema claro |
+| --- | --- | --- | --- |
+| Fundo da página | `--bg` | `#131A38` | `#EEF0FA` |
+| Superfície de cartões e painéis | `--card` | `#1C274B` | `#FFFFFF` |
+| Texto principal | `--tx` | `#F2F2FF` | `#131A38` |
+| Texto secundário | `--mut` | `#BAC5E2` | `#53617E` |
+| Bordas e divisórias | `--bd` | `#44557E` | `#BDC6DF` |
+| Links e indicador de foco | `--lnk` | `#A9CAFF` | `#4845A3` |
+| Fundo ao passar o ponteiro | `--hov` | `#242F58` | `#F3F3FF` |
+| Fundo de seleção | `--sel` | `#303762` | `#E6E8FF` |
+| Sucesso (destaque / fundo) | `--ok` / `--okb` | `#5FD16A` / `#0F2D14` | `#037F0C` / `#F2FCF3` |
+| Erro (destaque / fundo) | `--er` / `--erb` | `#FF7A7A` / `#2D1111` | `#D91515` / `#FFF7F7` |
+
+As cores de marca são compartilhadas pelos dois temas.
+
+- **Navegação e rodapé** usam fundo `#10172E`. A linha inferior da navegação usa `#7764C6`.
+- **Botão principal** usa fundo `#C7B5FF` e texto `#191432`. Ao passar o ponteiro, o fundo muda para `#DED2FF` e a borda para `#9A87DC`.
+- **Faixa da comunidade** usa um gradiente de 112° que começa em `#17244D`, passa por `#223E89` aos 65% e termina em `#493774`. O símbolo do grupo usa um gradiente de `#E9B9FF` a `#FFF5FF`.
+
+Os valores estão nas [variáveis de tema](frontend/src/styles/template.css), nos [estilos da marca](frontend/src/styles/console.css) e no [símbolo do grupo](frontend/public/builder-group.svg).
 
 ## Como rodar
 
@@ -35,12 +60,39 @@ As três portas ficam restritas à máquina onde os contêineres rodam. **Os buc
 ## Exercício de hospedagem estática
 
 1. Em **General purpose buckets**, crie um bucket. Abra **Objects → Upload** e envie o [`index.html` de exemplo](index.html) para a raiz do bucket. Para testar a página de erro personalizada, envie também o [`error.html` de exemplo](error.html).
+   Para um projeto compilado, abra **Upload** na raiz do bucket e escolha a pasta `dist` inteira em **Add folder**, ou arraste-a para a área de envio. Quando ela contém `dist/index.html`, a fila mostra `index.html` e `assets/…` diretamente no destino. Confira os caminhos antes de enviar.
 2. Abra **Properties → Static website hosting → Edit**. Selecione **Enable**, informe `index.html` em **Index document** e, se tiver enviado o arquivo de erro, informe `error.html` em **Error document**. Salve.
 3. Em **Permissions → Block Public Access settings for this bucket → Edit**, desmarque **Block all public access**, clique em **Save changes** e digite `confirm`. Nesse ponto, o endpoint ainda deve retornar `403 AccessDenied`.
 4. Em **Bucket policy → Edit**, escreva uma política que conceda `s3:GetObject` aos visitantes. Expanda **Guide to writing your policy** para consultar os campos e o ARN dos objetos do bucket. Use **Format JSON** ou **Shift + Alt + F** para organizar o texto antes de salvar.
 5. Volte para **Properties** e abra **Bucket website endpoint**. A raiz deve abrir o `index.html`. Acesse um caminho inexistente para testar a resposta `404` e a página de erro, caso tenha configurado uma.
 
 A opção **Copy S3 URI** copia o identificador de um objeto para uso em ferramentas que entendem `s3://`. Para visitar o site no navegador, use o endpoint de **Properties**.
+
+## Enviar imagens pelo site do aluno
+
+O [exemplo de site](exemplos/site-aluno/public/index.html) envia a imagem ao [backend local](exemplos/site-aluno/servidor.mjs), que chama `PutObject` no AWS Emulator. Cada envio cria um objeto em `imagens/` com nome único. O bucket pode permanecer privado. As credenciais e o certificado ficam no backend.
+
+1. Na VM, inicie o emulador com Docker Compose e crie um bucket de uso geral no console. Anote o nome.
+2. Com Node.js 24 ou superior, na raiz deste repositório, execute `npm ci` e `npm run build` uma vez. Para uma VM offline, prepare as dependências e a compilação antes da aula. Use o mesmo usuário que tem acesso aos arquivos locais do emulador. Se configurou `SBG_EMULATOR_HOME` no Compose, aponte `SBG_EMULATOR_FILES` para a subpasta `9297` desse diretório.
+3. Execute `npm run site:aluno -- meu-bucket`, substituindo `meu-bucket` pelo nome do bucket criado. Abra [o formulário local](http://127.0.0.1:3000), escolha uma imagem e clique em **Enviar imagem**.
+4. No [console S3](http://127.0.0.1:8080), abra o bucket, atualize a aba **Objetos** e entre em `imagens/`. O formulário mostra a URI exata do objeto gravado.
+
+**Para integrar seu próprio site**, use o trecho abaixo no evento de envio do formulário. A variável `arquivo` é o `File` escolhido pelo usuário. A API aceita PNG, JPEG e WebP de até 10 MiB.
+
+```js
+async function enviarImagem(arquivo) {
+  const resposta = await fetch("/api/imagens", {
+    method: "POST",
+    headers: { "Content-Type": arquivo.type },
+    body: arquivo,
+  });
+  const dados = await resposta.json();
+  if (!resposta.ok) throw new Error(dados.message);
+  return dados.uri;
+}
+```
+
+Compile o site do aluno e execute `npm run site:aluno -- meu-bucket "../meu-site/dist"` na raiz deste repositório. Informe a pasta de publicação que contém o `index.html`. Nesse exercício, abra o site em `http://127.0.0.1:3000` para que a página e a rota de upload compartilhem a mesma origem. O endpoint de hospedagem estática do bucket continua servindo o exercício de leitura da seção anterior.
 
 ## Preparar uma oficina offline
 

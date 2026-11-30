@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enviar imagem · SBG Cloud Lab</title>
+<style>
+  :root { color-scheme: dark; --bg: #131a38; --card: #1c274b; --tx: #f2f2ff; --bd: #44557e; }
+  @media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: #eef0fa; --card: #fff; --tx: #131a38; --bd: #bdc6df; } }
+  body { margin: 0; padding: 6vh 1rem; background: var(--bg); color: var(--tx); font: 1rem/1.5 system-ui, sans-serif; }
+  main { max-width: 32rem; margin: auto; padding: 2rem; border: 1px solid var(--bd); border-radius: 1rem; background: var(--card); }
+  h1 { margin: 0; } form { display: grid; gap: 1rem; } input { max-width: 100%; }
+  button { justify-self: start; border: 0; border-radius: 2rem; background: #c7b5ff; color: #191432; padding: .6rem 1.2rem; font: inherit; font-weight: 700; }
+  output { display: block; overflow-wrap: anywhere; margin-top: 1rem; }
+</style>
+<main>
+  <h1>Enviar imagem ao bucket</h1>
+  <p>Escolha um PNG, JPEG ou WebP de até 10 MiB.</p>
+  <form>
+    <label for="foto">Imagem</label>
+    <input id="foto" type="file" accept="image/png,image/jpeg,image/webp" required>
+    <button>Enviar imagem</button>
+  </form>
+  <output aria-live="polite"></output>
+</main>
+<script type="module">
+  const form = document.querySelector("form");
+  const result = document.querySelector("output");
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const arquivo = document.querySelector("#foto").files[0];
+    if (arquivo.size > 10 * 1024 * 1024) { result.textContent = "Escolha uma imagem de até 10 MiB."; return; }
+    const button = form.querySelector("button");
+    button.disabled = true;
+    result.textContent = "Enviando…";
+    try {
+      const resposta = await fetch("/api/imagens", { method: "POST", headers: { "Content-Type": arquivo.type }, body: arquivo });
+      const dados = await resposta.json();
+      if (!resposta.ok) throw new Error(dados.message);
+      result.textContent = "Imagem salva em " + dados.uri;
+    } catch (erro) { result.textContent = erro.message || "Falha no envio."; }
+    finally { button.disabled = false; }
+  };
+</script>
+</html>

@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <defs><linearGradient id="ink" x2=".85" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#e9b9ff"/><stop offset="1" stop-color="#fff5ff"/></linearGradient></defs>
+  <path fill="url(#ink)" fill-rule="evenodd" d="M23 25V2h11v12h10V2h11v12h10V2h11v23h22v10H87v12h11v10H87v12h11v10H76v19H65V87H55v11H44V87H34v11H23V79H2V69h11V57H2V47h11V35H2V25h21Zm0 0v54h53V25H23Z"/>
+</svg>
