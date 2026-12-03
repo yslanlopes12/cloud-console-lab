@@ -60,13 +60,34 @@ As três portas ficam restritas à máquina onde os contêineres rodam. **Os buc
 ## Exercício de hospedagem estática
 
 1. Em **General purpose buckets**, crie um bucket. Abra **Objects → Upload** e envie o [`index.html` de exemplo](index.html) para a raiz do bucket. Para testar a página de erro personalizada, envie também o [`error.html` de exemplo](error.html).
-   Para um projeto compilado, abra **Upload** na raiz do bucket e escolha a pasta `dist` inteira em **Add folder**, ou arraste-a para a área de envio. Quando ela contém `dist/index.html`, a fila mostra `index.html` e `assets/…` diretamente no destino. Confira os caminhos antes de enviar.
+   Para um projeto compilado, abra **Upload** na raiz do bucket e escolha a pasta `dist` inteira em **Add folder**, ou arraste-a para a área de envio. Você também pode usar **Add files** para enviar `index.html` e **Add folder** para selecionar `assets`. Antes de enviar, confira se a fila mostra `index.html` e as chaves `assets/…`, incluindo os arquivos JavaScript, CSS e WebAssembly (`.wasm`) produzidos pelo build.
 2. Abra **Properties → Static website hosting → Edit**. Selecione **Enable**, informe `index.html` em **Index document** e, se tiver enviado o arquivo de erro, informe `error.html` em **Error document**. Salve.
 3. Em **Permissions → Block Public Access settings for this bucket → Edit**, desmarque **Block all public access**, clique em **Save changes** e digite `confirm`. Nesse ponto, o endpoint ainda deve retornar `403 AccessDenied`.
-4. Em **Bucket policy → Edit**, escreva uma política que conceda `s3:GetObject` aos visitantes. Expanda **Guide to writing your policy** para consultar os campos e o ARN dos objetos do bucket. Use **Format JSON** ou **Shift + Alt + F** para organizar o texto antes de salvar.
+4. Em **Bucket policy → Edit**, escreva uma política que conceda `s3:GetObject` aos visitantes. Consulte o [exemplo abaixo](#exemplo-de-bucket-policy) e o **Guide to writing your policy** para ver os campos e o ARN dos objetos do bucket. Use **Format JSON** ou **Shift + Alt + F** para organizar o texto antes de salvar.
 5. Volte para **Properties** e abra **Bucket website endpoint**. A raiz deve abrir o `index.html`. Acesse um caminho inexistente para testar a resposta `404` e a página de erro, caso tenha configurado uma.
 
 A opção **Copy S3 URI** copia o identificador de um objeto para uso em ferramentas que entendem `s3://`. Para visitar o site no navegador, use o endpoint de **Properties**.
+
+### Exemplo de bucket policy
+
+No laboratório, substitua `meu-bucket` pelo nome do bucket que hospeda o site. Cole a política em **Permissions → Bucket policy → Edit** e clique em **Save changes**.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowPublicRead",
+      "Effect": "Allow",
+      "Principal": "*",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::meu-bucket/*"
+    }
+  ]
+}
+```
+
+O `Sid` é um identificador opcional da declaração. A combinação de `Principal: "*"` com `s3:GetObject` concede leitura pública a todos os objetos desse bucket, incluindo o HTML, o CSS e o JavaScript.
 
 ## Enviar imagens pelo site do aluno
 

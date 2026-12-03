@@ -63,7 +63,7 @@ website.route({
     if (!host || Number(host[2]) !== websitePort) return reply.code(404).send("Not found");
     reply.header("cache-control", "no-store")
       .header("x-content-type-options", "nosniff")
-      .header("content-security-policy", "default-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; object-src 'none'; base-uri 'self'");
+      .header("content-security-policy", "default-src 'self' data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; object-src 'none'; base-uri 'self'");
     try {
       const bucket = validateBucket(host[1]);
       const region = await bucketRegion(await emulator.s3(), bucket);

@@ -1,11 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const headers = { "x-sbg-console": "1" };
 const screenshotSizes = [[1280, 720], [1366, 768], [1920, 1080], [390, 844]];
-const indexHtml = '<!doctype html><link rel="stylesheet" href="/assets/site.css"><script type="module" src="/assets/site.js"></script><h1>Workshop fixture</h1><img src="/assets/site.svg" alt="Workshop image">';
+const indexHtml = '<!doctype html><link rel="stylesheet" href="/assets/site.css"><script type="module" src="/assets/site.js"></script><h1>Workshop fixture</h1><img src="/assets/site.svg" alt="Workshop image"><button>Start game</button><output></output>';
 
 function card(page: Page, name: string) {
   return page.locator("section.card").filter({ has: page.getByRole("heading", { name, exact: true }) });
@@ -47,17 +47,44 @@ test("real S3 workshop, website origin and localized controls", async ({ page, r
       writeFile(join(dist, "index.html"), indexHtml),
       writeFile(join(dist, "error.html"), "<h1>Workshop 404</h1>"),
       writeFile(join(assets, "site.css"), "h1 {color: rgb(17, 62, 89)}"),
-      writeFile(join(assets, "site.js"), "document.body.dataset.loaded = 'yes';"),
+      writeFile(join(assets, "site.js"), `
+        document.body.dataset.loaded = 'yes';
+        document.querySelector('button').addEventListener('click', async () => {
+          const output = document.querySelector('output');
+          try {
+            const response = await fetch(new URL('./engine.wasm', import.meta.url));
+            const { instance } = await WebAssembly.instantiateStreaming(response);
+            output.textContent = instance.exports.createGameState() === 42 ? 'Game ready' : 'Unexpected state';
+          } catch (error) {
+            output.textContent = String(error);
+          }
+        });
+      `),
+      writeFile(join(assets, "engine.wasm"), Buffer.concat([
+        Buffer.from("0061736d010000000105016000017f030201000713010f", "hex"),
+        Buffer.from("createGameState"),
+        Buffer.from("00000a06010400412a0b", "hex"),
+      ])),
       writeFile(join(assets, "site.svg"), '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><rect width="12" height="12" fill="blue"/></svg>'),
     ]);
     await page.getByLabel("Add folder", { exact: true }).setInputFiles(dist);
     await expect(page.getByRole("cell", { name: "assets/site.js", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Delete assets/engine.wasm", exact: true }).click();
+    await page.getByLabel("Add folder", { exact: true }).setInputFiles(assets);
+    await expect(page.getByRole("cell", { name: "assets/engine.wasm", exact: true })).toHaveCount(1);
+    await expect(page.getByRole("cell", { name: "assets/assets/engine.wasm", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Upload", exact: true }).click();
-    await expect(page.getByText(/Upload succeeded: 5 files/)).toBeVisible();
+    await expect(page.getByText(/Upload succeeded: 6 files/)).toBeVisible();
+    const engine = await request.put(bucketPath + "/object?key=assets/engine.wasm", {
+      headers: { ...headers, "content-type": "application/octet-stream", "x-sbg-content-type": "application/octet-stream" },
+      data: await readFile(join(assets, "engine.wasm")),
+    });
+    expect(engine.status()).toBe(201);
     await page.getByRole("button", { name: "Return to folder" }).click();
     await page.getByRole("button", { name: "assets/", exact: true }).click();
     await page.getByRole("button", { name: "Upload", exact: true }).first().click();
     await expect(page.getByText("s3://" + bucket + "/assets/", { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "upload to the bucket root." })).toHaveAttribute("href", "/buckets/" + bucket + "/upload");
     await page.locator('input[type=file][hidden]').setInputFiles({ name: "note #1.txt", buffer: Buffer.from("Local preview"), mimeType: "text/plain" });
     await page.getByRole("button", { name: "Upload", exact: true }).click();
     await page.getByRole("button", { name: "Return to folder" }).click();
@@ -142,11 +169,14 @@ test("real S3 workshop, website origin and localized controls", async ({ page, r
       Statement: [{ Sid: "WorkshopPublicRead", Effect: "Allow", Principal: "*", Action: "s3:GetObject", Resource: `arn:aws:s3:::${bucket}/*` }],
     }, null, 2));
     await page.getByRole("button", { name: "Save changes" }).click();
-    await expect(page.getByText("WorkshopPublicRead", { exact: false })).toBeVisible();
+    await expect(editor).toHaveCount(0);
+    await expect(card(page, "Bucket policy").getByText("WorkshopPublicRead", { exact: false })).toBeVisible();
     expect((await visitor.goto(url))?.status()).toBe(200);
     await expect(visitor.getByRole("heading", { name: "Workshop fixture" })).toHaveCSS("color", "rgb(17, 62, 89)");
     await expect(visitor.locator("body")).toHaveAttribute("data-loaded", "yes");
     await expect.poll(() => visitor.getByRole("img").evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(12);
+    await visitor.getByRole("button", { name: "Start game" }).click();
+    await expect(visitor.locator("output")).toHaveText("Game ready");
     expect((await visitor.goto(url + "missing.html"))?.status()).toBe(404);
     await expect(visitor.getByText("Workshop 404")).toBeVisible();
     expect((await request.get("/api/v1/s3/buckets", { headers: { ...headers, origin: new URL(url).origin } })).status()).toBe(403);

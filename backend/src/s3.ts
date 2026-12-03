@@ -356,7 +356,7 @@ export function registerS3(app: FastifyInstance, emulator: Emulator, websitePort
     const Key = objectKey(request.query.key);
     const { bucket: Bucket, client } = await withBucket(request.params.bucket);
     const suggested = request.headers["x-sbg-content-type"];
-    const ContentType = typeof suggested === "string" && /^[\w.+-]+\/[\w.+-]+$/.test(suggested)
+    const ContentType = typeof suggested === "string" && suggested.toLowerCase() !== "application/octet-stream" && /^[\w.+-]+\/[\w.+-]+$/.test(suggested)
       ? suggested : lookup(Key) || "application/octet-stream";
     await client.putObject({ Bucket, Key, Body: request.body as Readable, ContentLength: size, ContentType });
     return reply.code(201).send({ key: Key });

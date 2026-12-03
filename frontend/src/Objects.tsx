@@ -262,13 +262,15 @@ function Upload({ bucket, prefix, close, changed }: { bucket: string; prefix: st
   }
   return <section className="card">{result && <Flash notice={result} />}
     <p>{t("destination")} <code>{destination}</code></p>
+    {prefix && <p className="help">{t("nestedUploadHelp")}{" "}
+      <Link to={objectRoute(bucket, "upload", "")}>{t("uploadToRoot")}</Link></p>}
     <div className="row">
       <input ref={filesInput} type="file" multiple hidden aria-label={t("addFiles")} onChange={event => {
         if (event.target.files) add(Array.from(event.target.files, file => ({ file, path: file.name })));
         event.target.value = "";
       }} />
       <button className="btn" disabled={busy} onClick={() => filesInput.current?.click()}>{t("addFiles")}</button>
-      <label className="btn">{t("addFolder")}<input className="sr-only" type="file" multiple
+      <label className="btn folder-picker">{t("addFolder")}<input className="sr-only" type="file" multiple
         ref={node => { node?.setAttribute("webkitdirectory", ""); }}
         aria-label={t("addFolder")} disabled={busy} onChange={event => {
           if (event.target.files) add(Array.from(event.target.files, file => ({ file, path: file.webkitRelativePath || file.name })));
@@ -282,7 +284,8 @@ function Upload({ bucket, prefix, close, changed }: { bucket: string; prefix: st
       try { add(await droppedFiles(event.dataTransfer)); }
       catch { setResult({ kind: "er", key: "folderReadFailed" }); }
       finally { setReading(false); }
-    }}>{t(reading ? "readingFolder" : "uploadDrop")}<p className="help">{t("distHelp")}</p></div>
+    }}>{t(reading ? "readingFolder" : "uploadDrop")}</div>
+    {!prefix && <p className="help">{t("websiteUploadHelp")}</p>}
     {queue.length > 0 && <div className="tw"><table><thead><tr>
       {[t("name"), t("size"), t("upload"), t("delete")].map(label => <th scope="col" key={label}>{label}</th>)}
     </tr></thead><tbody>{queue.map(item => <tr key={item.key}><td>{item.key}</td>
